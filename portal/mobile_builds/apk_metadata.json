@@ -1,8 +1,8 @@
 {
   "package_id": "com.elkabirestate.portal",
-  "version_name": "1.0.1",
-  "version_code": 2,
+  "version_name": "1.0.2",
+  "version_code": 3,
   "default_server_url": "https://elkabeer.vercel.app",
   "size_bytes": 75117,
-  "built_at": "2026-12-26T07:07:53.930706+00:00"
+  "built_at": "2026-12-26T07:13:05.523474+00:00"
 }

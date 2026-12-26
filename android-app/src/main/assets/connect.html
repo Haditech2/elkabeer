@@ -215,7 +215,13 @@
 
     if (window.ElKabirAndroid && typeof window.ElKabirAndroid.getServerUrl === 'function') {
         const saved = window.ElKabirAndroid.getServerUrl();
-        if (saved) input.value = saved;
+        if (saved) {
+            input.value = saved;
+            if (params.get('setup') !== '1' && params.get('error') !== '1') {
+                window.location.replace(saved.replace(/\/+$/, '') + '/app/');
+                return;
+            }
+        }
     }
 
     function connectTo(rawUrl) {

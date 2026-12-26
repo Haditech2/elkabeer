@@ -30,6 +30,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final String PREFS_NAME = "elkabir_prefs";
     private static final String KEY_SERVER_URL = "server_url";
+    private static final String DEFAULT_PRODUCTION_URL = "https://elkabeer.vercel.app";
     private static final String SETUP_ASSET_URL = "file:///android_asset/connect.html";
     private static final int FILE_CHOOSER_REQUEST_CODE = 1042;
 
@@ -145,9 +146,15 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
                     String failing = request.getUrl() != null ? request.getUrl().toString() : "";
-                    if (!failing.startsWith("file:///android_asset/")) {
-                        view.loadUrl(SETUP_ASSET_URL + "?error=1");
+                    if (failing.startsWith("file:///android_asset/") || failing.startsWith("data:")) {
+                        return;
                     }
+                    int code = error != null ? error.getErrorCode() : 0;
+                    // Ignore canceled/aborted navigations (e.g. fast redirects or rapid taps)
+                    if (code == -1 || code == WebViewClient.ERROR_UNKNOWN) {
+                        return;
+                    }
+                    showOfflineRetryScreen(view);
                 }
             }
         });
@@ -229,11 +236,22 @@ public class MainActivity extends Activity {
 
     private void loadInitialUrl() {
         String activeUrl = getActiveServerUrl();
-        if (activeUrl.isEmpty()) {
-            webView.loadUrl(SETUP_ASSET_URL);
-        } else {
-            webView.loadUrl(activeUrl + "/app/");
-        }
+        webView.loadUrl(activeUrl + "/app/");
+    }
+
+    private void showOfflineRetryScreen(WebView view) {
+        String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1.0'>"
+                + "<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
+                + "background:#F7F4EC;color:#17231C;font-family:-apple-system,sans-serif;padding:24px;text-align:center;}"
+                + ".card{max-width:360px;width:100%;background:#fff;border:1px solid #E2DDD0;border-radius:18px;padding:24px;}"
+                + "h2{margin:0 0 8px;font-size:18px;color:#144D32;}p{margin:0 0 18px;font-size:13.5px;color:#5C6B61;line-height:1.5;}"
+                + "button{width:100%;height:46px;border:0;border-radius:12px;background:#144D32;color:#fff;font-size:14.5px;font-weight:700;}</style>"
+                + "</head><body><div class='card'><h2>Connection Interrupted</h2>"
+                + "<p>Could not reach El-Kabir Estate right now. Check your internet connection and tap below to reload.</p>"
+                + "<button type='button' onclick='ElKabirAndroid.retryConnection()'>Try Again</button>"
+                + "</div></body></html>";
+        view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
     }
 
     private String getActiveServerUrl() {
@@ -245,7 +263,7 @@ public class MainActivity extends Activity {
         if (BuildConfig.DEFAULT_SERVER_URL != null && !BuildConfig.DEFAULT_SERVER_URL.trim().isEmpty()) {
             return normalizeServerUrl(BuildConfig.DEFAULT_SERVER_URL);
         }
-        return "";
+        return DEFAULT_PRODUCTION_URL;
     }
 
     private String getActiveServerHost() {
@@ -337,12 +355,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void retryConnection() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    loadInitialUrl();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void clearServerUrl() {
             getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().remove(KEY_SERVER_URL).apply();
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    webView.loadUrl(SETUP_ASSET_URL);
+                    loadInitialUrl();
                 }
             });
         }
