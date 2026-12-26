@@ -126,22 +126,22 @@ def mobile_app_view(request):
     )
 
 
-@login_required
 @require_GET
 def download_android_apk_view(request):
-    """Stream the signed Android APK bundle exclusively to authenticated users."""
+    """Stream the signed Android APK bundle for Android app installation."""
     apk_info = get_android_apk_info(request)
     apk_path = Path(getattr(settings, 'MOBILE_APP_APK_PATH', Path(settings.BASE_DIR) / 'portal' / 'mobile_builds' / 'el-kabir-estate.apk'))
     if not apk_path.is_file():
         raise Http404('Android APK build is not currently bundled on the server.')
 
+    actor_label = request.user.full_name if request.user.is_authenticated else 'Public visitor'
     record_audit(
         request=request,
         action='android_apk_downloaded',
         category=AuditLog.Category.MEMBERSHIP,
         target_type='AndroidAPK',
         target_id=apk_info['version'],
-        summary=f'{request.user.full_name} downloaded Android APK v{apk_info["version"]}',
+        summary=f'{actor_label} downloaded Android APK v{apk_info["version"]}',
         details=f'Package: {apk_info["package_id"]} ({apk_info["size_label"]})',
     )
 
@@ -156,10 +156,9 @@ def download_android_apk_view(request):
     return response
 
 
-@login_required
 @require_GET
 def download_ios_profile_view(request):
-    """Generate and serve an iOS Web Clip (.mobileconfig) profile for logged-in iPhone/iPad users."""
+    """Generate and serve an iOS Web Clip (.mobileconfig) profile for iPhone/iPad visitors and residents."""
     estate_settings = PortalSettings.get_solo()
     app_url = request.build_absolute_uri(reverse('portal:mobile_app'))
     icon_bytes = _read_static_asset('icons/icon-180.png')
@@ -195,13 +194,14 @@ def download_ios_profile_view(request):
     }
 
     plist_bytes = plistlib.dumps(profile_payload, fmt=plistlib.FMT_XML, sort_keys=True)
+    actor_label = request.user.full_name if request.user.is_authenticated else 'Public visitor'
     record_audit(
         request=request,
         action='ios_profile_downloaded',
         category=AuditLog.Category.MEMBERSHIP,
         target_type='iOSWebClip',
         target_id='mobileconfig',
-        summary=f'{request.user.full_name} downloaded iPhone Home Screen profile (.mobileconfig)',
+        summary=f'{actor_label} downloaded iPhone Home Screen profile (.mobileconfig)',
         details=f'Target URL: {app_url}',
     )
 

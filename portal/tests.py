@@ -1492,10 +1492,20 @@ class EstatePortalTests(TestCase):
 
         download_url = reverse('portal:download_android_apk')
 
-        # 1. Anonymous user cannot download the bundled APK and does not see apk_download in session API
-        unauth_resp = self.client.get(download_url)
-        self.assertEqual(unauth_resp.status_code, 302)
-        self.assertIn(reverse('accounts:login'), unauth_resp['Location'])
+        # 1. Anonymous visitor opening root URL sees the Android APK / iPhone / Web chooser and can download APK directly
+        root_resp = self.client.get(reverse('portal:dashboard'))
+        self.assertEqual(root_resp.status_code, 200)
+        self.assertContains(root_resp, 'Download Android App (APK)')
+        self.assertContains(root_resp, 'Download for iPhone / iPad')
+        self.assertContains(root_resp, 'Continue on Web')
+        self.assertContains(root_resp, download_url)
+        self.assertContains(root_resp, reverse('portal:download_ios_profile'))
+        self.assertContains(root_resp, reverse('accounts:login'))
+
+        anon_apk_resp = self.client.get(download_url)
+        self.assertEqual(anon_apk_resp.status_code, 200)
+        self.assertEqual(anon_apk_resp['Content-Type'], 'application/vnd.android.package-archive')
+        b''.join(anon_apk_resp.streaming_content)
 
         sess_unauth = self.client.get(reverse('portal:api_mobile_session'))
         self.assertNotIn('apk_download', sess_unauth.json())
@@ -1545,10 +1555,10 @@ class EstatePortalTests(TestCase):
 
         ios_url = reverse('portal:download_ios_profile')
 
-        # 1. Anonymous user cannot download iOS profile or see ios_profile in mobile session JSON
-        unauth_resp = self.client.get(ios_url)
-        self.assertEqual(unauth_resp.status_code, 302)
-        self.assertIn(reverse('accounts:login'), unauth_resp['Location'])
+        # 1. Anonymous visitor can download iOS profile directly from the chooser; mobile session JSON stays gated
+        anon_ios_resp = self.client.get(ios_url)
+        self.assertEqual(anon_ios_resp.status_code, 200)
+        self.assertEqual(anon_ios_resp['Content-Type'], 'application/x-apple-aspen-config')
 
         sess_unauth = self.client.get(reverse('portal:api_mobile_session'))
         self.assertNotIn('ios_profile', sess_unauth.json())

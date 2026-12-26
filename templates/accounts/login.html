@@ -62,6 +62,10 @@
     <span>New resident, tenant, or landlord?</span>
     <a href="{% url 'accounts:register' %}">Create an account</a>
 </div>
+<div class="auth-footer-switch" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(19, 78, 50, 0.14);">
+    <span>Prefer the mobile app?</span>
+    <a href="{% url 'portal:dashboard' %}?choose=1">Download Android APK / iPhone App</a>
+</div>
 {% endblock %}
 
 {% block extra_js %}

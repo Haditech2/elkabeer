@@ -1,0 +1,109 @@
+{% extends 'base_auth.html' %}
+{% block title %}El-Kabir Police Housing Estate · Choose App or Web{% endblock %}
+{% block auth_mode %}choose{% endblock %}
+{% block auth_eyebrow %}Resident &amp; Landlord Portal{% endblock %}
+{% block auth_headline %}Access your estate portal on phone or web.{% endblock %}
+{% block auth_copy %}Choose whether to install the Android APK, download the iPhone Home Screen app, or continue right in your web browser.{% endblock %}
+
+{% block content %}
+<div class="auth-header">
+    <h2 class="auth-heading">How would you like to open El-Kabir?</h2>
+    <p class="auth-sub">Select your device option below to download the mobile app or continue on the web.</p>
+</div>
+
+<div class="platform-choice-stack" role="list">
+    <a href="{% if apk_info.available %}{% url 'portal:download_android_apk' %}{% else %}{% url 'portal:mobile_app' %}{% endif %}"
+        class="platform-choice-card" id="choiceAndroid" role="listitem" {% if apk_info.available %}download data-no-skeleton{% endif %}>
+        <span class="platform-choice-icon is-android" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="8" width="12" height="11" rx="2" />
+                <path d="M8 8V6a4 4 0 0 1 8 0v2" />
+                <path d="M9.5 4.2 8 2.5M14.5 4.2 16 2.5" />
+                <path d="M12 11.5v4.5M9.75 13.75 12 16l2.25-2.25" />
+            </svg>
+        </span>
+        <span class="platform-choice-body">
+            <span class="platform-choice-top">
+                <strong>Download Android App (APK)</strong>
+                <span class="platform-choice-badge" id="badgeAndroid">{% if apk_info.available %}v{{ apk_info.version }} · {{ apk_info.size_label }}{% else %}Android{% endif %}</span>
+            </span>
+            <span class="platform-choice-desc">Direct APK installer for Android phones. Connects straight to the live estate portal.</span>
+        </span>
+        <span class="platform-choice-cta">Download</span>
+    </a>
+
+    <div class="platform-choice-card is-ios-group" id="choiceIos" role="listitem">
+        <a href="{% url 'portal:download_ios_profile' %}" class="platform-choice-mainlink" download data-no-skeleton>
+            <span class="platform-choice-icon is-ios" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="2" width="12" height="20" rx="3" />
+                    <path d="M10 18.5h4" />
+                    <path d="M12 7.5v5M9.75 10.25 12 12.5l2.25-2.25" />
+                </svg>
+            </span>
+            <span class="platform-choice-body">
+                <span class="platform-choice-top">
+                    <strong>Download for iPhone / iPad</strong>
+                    <span class="platform-choice-badge" id="badgeIos">iOS App</span>
+                </span>
+                <span class="platform-choice-desc">Downloads the Apple Home Screen profile (.mobileconfig). After downloading, open Settings → Profile Downloaded → Install.</span>
+            </span>
+            <span class="platform-choice-cta">iPhone</span>
+        </a>
+        <div class="platform-choice-subrow">
+            <a href="{% url 'portal:mobile_app' %}" class="platform-choice-sublink">Or open mobile web app in Safari &rarr;</a>
+        </div>
+    </div>
+
+    <a href="{% if request.user.is_authenticated %}{% url 'portal:dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}"
+        class="platform-choice-card" id="choiceWeb" role="listitem">
+        <span class="platform-choice-icon is-web" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3.6 9h16.8M3.6 15h16.8" />
+                <path d="M12 3a13.5 13.5 0 0 1 0 18 13.5 13.5 0 0 1 0-18Z" />
+            </svg>
+        </span>
+        <span class="platform-choice-body">
+            <span class="platform-choice-top">
+                <strong>Continue on Web</strong>
+                <span class="platform-choice-badge" id="badgeWeb">Browser</span>
+            </span>
+            <span class="platform-choice-desc">{% if request.user.is_authenticated %}Return to your signed-in portal dashboard right in this browser.{% else %}Sign in or create an account directly in Chrome, Safari, or desktop browser.{% endif %}</span>
+        </span>
+        <span class="platform-choice-cta">Open Web</span>
+    </a>
+</div>
+
+<div class="auth-footer-switch">
+    <span>New resident, landlord, or tenant?</span>
+    <a href="{% url 'accounts:register' %}">Create an account</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const ua = navigator.userAgent || '';
+    const isAndroid = /Android/i.test(ua);
+    const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    let targetId = 'choiceWeb';
+    let badgeId = 'badgeWeb';
+    if (isAndroid) {
+        targetId = 'choiceAndroid';
+        badgeId = 'badgeAndroid';
+    } else if (isIos) {
+        targetId = 'choiceIos';
+        badgeId = 'badgeIos';
+    }
+
+    const card = document.getElementById(targetId);
+    const badge = document.getElementById(badgeId);
+    if (card) card.classList.add('is-recommended');
+    if (badge && (isAndroid || isIos || targetId === 'choiceWeb')) {
+        badge.textContent = badge.textContent + ' · Recommended';
+    }
+})();
+</script>
+{% endblock %}

@@ -3386,3 +3386,177 @@ html.anime-ready .anime-item.is-in-view {
         grid-template-columns: 1fr;
     }
 }
+
+/* ================================================================
+   Entry Platform Chooser (Android APK / iPhone / Web Portal)
+   ================================================================ */
+.platform-choice-stack {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.platform-choice-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(19, 78, 50, 0.14);
+    background: #FFFFFF;
+    color: var(--ink-primary, #14221B);
+    text-decoration: none;
+    transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease, background 0.18s ease;
+    box-shadow: 0 6px 18px rgba(15, 34, 24, 0.04);
+}
+
+.platform-choice-card:hover {
+    border-color: rgba(19, 78, 50, 0.42);
+    box-shadow: 0 12px 26px rgba(19, 78, 50, 0.10);
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+
+.platform-choice-card.is-recommended {
+    border-color: var(--brand-primary, #144D32);
+    background: linear-gradient(155deg, #FFFFFF, #F3F9F5);
+    box-shadow: 0 12px 28px rgba(19, 78, 50, 0.12);
+}
+
+.platform-choice-card.is-ios-group {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+}
+
+.platform-choice-mainlink {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.platform-choice-mainlink:hover {
+    text-decoration: none;
+}
+
+.platform-choice-subrow {
+    padding: 8px 16px 11px 68px;
+    border-top: 1px dashed rgba(19, 78, 50, 0.12);
+    background: rgba(247, 244, 236, 0.55);
+}
+
+.platform-choice-sublink {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--brand-primary, #144D32);
+    text-decoration: none;
+}
+
+.platform-choice-sublink:hover {
+    text-decoration: underline;
+}
+
+.platform-choice-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.platform-choice-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.platform-choice-icon.is-android {
+    background: rgba(20, 128, 74, 0.12);
+    color: #0F6A3C;
+}
+
+.platform-choice-icon.is-ios {
+    background: rgba(20, 77, 50, 0.10);
+    color: #144D32;
+}
+
+.platform-choice-icon.is-web {
+    background: rgba(184, 134, 45, 0.14);
+    color: #8A5D10;
+}
+
+.platform-choice-body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.platform-choice-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.platform-choice-top strong {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink-primary, #14221B);
+}
+
+.platform-choice-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(19, 78, 50, 0.08);
+    color: #144D32;
+}
+
+.platform-choice-card.is-recommended .platform-choice-badge {
+    background: #144D32;
+    color: #FFFFFF;
+}
+
+.platform-choice-desc {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink-muted, #5C6B61);
+}
+
+.platform-choice-cta {
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: #144D32;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.platform-choice-card:not(.is-recommended) .platform-choice-cta {
+    background: rgba(19, 78, 50, 0.09);
+    color: #144D32;
+}
+
+@media (max-width: 560px) {
+    .platform-choice-card,
+    .platform-choice-mainlink {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .platform-choice-cta {
+        width: 100%;
+        text-align: center;
+    }
+    .platform-choice-subrow {
+        padding-left: 16px;
+    }
+}

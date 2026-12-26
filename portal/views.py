@@ -17,6 +17,7 @@ from accounts.models import User
 from payments.models import EstateCharge, MemberPayment
 from security.models import GateAccessCode
 from .audit import record_audit
+from .mobile_api import get_android_apk_info, get_ios_profile_info
 from .forms import (
     AdminEmailForm,
     AnnouncementForm,
@@ -189,8 +190,21 @@ def _build_admin_dashboard_payload():
     }
 
 
-@approved_member_required
 def dashboard_view(request):
+    if not request.user.is_authenticated or request.GET.get('choose') == '1':
+        estate_settings = PortalSettings.get_solo()
+        return render(
+            request,
+            'portal/welcome_choose.html',
+            {
+                'estate_settings': estate_settings,
+                'apk_info': get_android_apk_info(request),
+                'ios_info': get_ios_profile_info(request),
+            },
+        )
+    if not request.user.is_approved_member:
+        return redirect('accounts:pending_approval')
+
     user = request.user
     view_mode = request.GET.get('view', '')
 
