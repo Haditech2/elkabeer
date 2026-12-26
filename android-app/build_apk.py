@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -24,8 +25,8 @@ OUTPUT_META = OUTPUT_DIR / 'apk_metadata.json'
 KEYSTORE_PATH = ANDROID_DIR / 'elkabir-release.keystore'
 
 APP_ID = 'com.elkabirestate.portal'
-VERSION_CODE = 3
-VERSION_NAME = '1.0.2'
+VERSION_CODE = 4
+VERSION_NAME = '1.0.3'
 DEFAULT_PRODUCTION_URL = 'https://elkabeer.vercel.app'
 
 
@@ -169,6 +170,20 @@ def build_apk(server_url: str = '') -> Path:
         env=env,
     )
 
+    manifest_src = (ANDROID_DIR / 'AndroidManifest.xml').read_text(encoding='utf-8')
+    manifest_patched = re.sub(
+        r'android:versionCode="\d+"',
+        f'android:versionCode="{VERSION_CODE}"',
+        manifest_src,
+    )
+    manifest_patched = re.sub(
+        r'android:versionName="[^"]+"',
+        f'android:versionName="{VERSION_NAME}"',
+        manifest_patched,
+    )
+    build_manifest = BUILD_DIR / 'AndroidManifest.xml'
+    build_manifest.write_text(manifest_patched, encoding='utf-8')
+
     unaligned_apk = BUILD_DIR / 'app-unaligned.apk'
     _run(
         [
@@ -177,7 +192,7 @@ def build_apk(server_url: str = '') -> Path:
             '-I',
             str(tools['android_jar']),
             '--manifest',
-            str(ANDROID_DIR / 'AndroidManifest.xml'),
+            str(build_manifest),
             '--java',
             str(gen_dir),
             '-A',

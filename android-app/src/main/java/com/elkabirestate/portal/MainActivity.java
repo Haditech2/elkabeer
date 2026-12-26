@@ -30,6 +30,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final String PREFS_NAME = "elkabir_prefs";
     private static final String KEY_SERVER_URL = "server_url";
+    private static final String KEY_LAST_VERSION_CODE = "last_version_code";
     private static final String DEFAULT_PRODUCTION_URL = "https://elkabeer.vercel.app";
     private static final String SETUP_ASSET_URL = "file:///android_asset/connect.html";
     private static final int FILE_CHOOSER_REQUEST_CODE = 1042;
@@ -62,6 +63,7 @@ public class MainActivity extends Activity {
         root.addView(progressBar, pbParams);
 
         setContentView(root);
+        resetStaleServerUrlOnUpgrade();
         configureWebView();
 
         if (!handleDeepLinkIntent(getIntent())) {
@@ -105,6 +107,10 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setBlockNetworkLoads(false);
+        settings.setBlockNetworkImage(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
@@ -126,7 +132,10 @@ public class MainActivity extends Activity {
                 if ("http".equals(scheme) || "https".equals(scheme)) {
                     String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
                     String serverHost = getActiveServerHost();
-                    if (host.equals(serverHost) || host.endsWith("paystack.co") || host.endsWith("paystack.com")) {
+                    if (host.equals(serverHost)
+                            || host.endsWith(".vercel.app")
+                            || host.endsWith("paystack.co")
+                            || host.endsWith("paystack.com")) {
                         return false;
                     }
                 }
@@ -154,7 +163,16 @@ public class MainActivity extends Activity {
                     if (code == -1 || code == WebViewClient.ERROR_UNKNOWN) {
                         return;
                     }
-                    showOfflineRetryScreen(view);
+                    String active = getActiveServerUrl();
+                    if (!active.equals(DEFAULT_PRODUCTION_URL)) {
+                        saveServerUrl(DEFAULT_PRODUCTION_URL);
+                        view.loadUrl(DEFAULT_PRODUCTION_URL + "/app/");
+                        return;
+                    }
+                    String reason = error != null && error.getDescription() != null
+                            ? error.getDescription().toString()
+                            : "Network unavailable";
+                    showOfflineRetryScreen(view, reason);
                 }
             }
         });
@@ -234,21 +252,35 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void resetStaleServerUrlOnUpgrade() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int lastCode = prefs.getInt(KEY_LAST_VERSION_CODE, 0);
+        if (lastCode < BuildConfig.VERSION_CODE) {
+            prefs.edit()
+                    .remove(KEY_SERVER_URL)
+                    .putInt(KEY_LAST_VERSION_CODE, BuildConfig.VERSION_CODE)
+                    .apply();
+        }
+    }
+
     private void loadInitialUrl() {
         String activeUrl = getActiveServerUrl();
         webView.loadUrl(activeUrl + "/app/");
     }
 
-    private void showOfflineRetryScreen(WebView view) {
+    private void showOfflineRetryScreen(WebView view, String reason) {
+        String safeReason = reason == null ? "" : reason.replace("<", "&lt;").replace(">", "&gt;");
         String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1.0'>"
                 + "<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
                 + "background:#F7F4EC;color:#17231C;font-family:-apple-system,sans-serif;padding:24px;text-align:center;}"
                 + ".card{max-width:360px;width:100%;background:#fff;border:1px solid #E2DDD0;border-radius:18px;padding:24px;}"
                 + "h2{margin:0 0 8px;font-size:18px;color:#144D32;}p{margin:0 0 18px;font-size:13.5px;color:#5C6B61;line-height:1.5;}"
+                + ".hint{font-size:11.5px;color:#8A948D;margin:-8px 0 16px;}"
                 + "button{width:100%;height:46px;border:0;border-radius:12px;background:#144D32;color:#fff;font-size:14.5px;font-weight:700;}</style>"
                 + "</head><body><div class='card'><h2>Connection Interrupted</h2>"
-                + "<p>Could not reach El-Kabir Estate right now. Check your internet connection and tap below to reload.</p>"
+                + "<p>Could not reach El-Kabir Estate right now. Check your mobile data or Wi-Fi and tap below to reload.</p>"
+                + (safeReason.isEmpty() ? "" : "<div class='hint'>" + safeReason + "</div>")
                 + "<button type='button' onclick='ElKabirAndroid.retryConnection()'>Try Again</button>"
                 + "</div></body></html>";
         view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
