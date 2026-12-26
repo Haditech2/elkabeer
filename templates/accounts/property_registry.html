@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Property &amp; Street Registry - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Property &amp; Street Registry</h1>
+        <p>House-by-house record grouping verified owners, non-resident landlords, and tenants across streets.</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="{% url 'accounts:member_directory' %}" class="btn btn-secondary btn-sm">Member directory</a>
+        <a href="{% url 'accounts:create_member' %}" class="btn btn-primary btn-sm">Add member or officer</a>
+    </div>
+</div>
+
+<div class="grid-sidebar">
+    <div class="card">
+        <form method="get" class="filter-bar">
+            <input type="text" name="q" value="{{ search }}" placeholder="Search street, house number, resident, landlord..." class="form-input" style="min-width: 240px;">
+            <select name="street" class="form-select">
+                <option value="">All streets</option>
+                {% for s in streets %}
+                    <option value="{{ s }}" {% if street_filter|lower == s|lower %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{% url 'accounts:property_registry' %}" class="btn btn-secondary btn-sm">Reset</a>
+        </form>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Street and house</th>
+                        <th>Resident owners</th>
+                        <th>Non-resident landlords</th>
+                        <th>Rooms / Units</th>
+                        <th>Tenants</th>
+                        <th>Total linked</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for prop in properties %}
+                        <tr>
+                            <td>
+                                <strong>House {{ prop.house_number }}</strong>
+                                <div style="font-size: 13px; color: var(--ink-secondary);">{{ prop.street_name }}</div>
+                            </td>
+                            <td>
+                                {% for o in prop.owners %}
+                                    <div><a href="{% url 'accounts:manage_member' o.pk %}">{{ o.full_name }}</a> <span class="mono" style="font-size: 12px; color: var(--ink-muted);">{{ o.phone_number }}</span></div>
+                                {% empty %}
+                                    <span style="color: var(--ink-muted);">—</span>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {% for l in prop.non_resident_landlords %}
+                                    <div><a href="{% url 'accounts:manage_member' l.pk %}">{{ l.full_name }}</a> <span class="mono" style="font-size: 12px; color: var(--ink-muted);">{{ l.phone_number }}</span></div>
+                                {% empty %}
+                                    <span style="color: var(--ink-muted);">—</span>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {% for rm in prop.rooms %}
+                                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
+                                        <strong>{{ rm.room_name }}</strong>
+                                        {% if rm.is_truly_available %}
+                                            <span class="badge badge-green">Available</span>
+                                        {% else %}
+                                            <span class="badge badge-amber">{% if rm.active_tenant %}Occupied ({{ rm.active_tenant.full_name }}){% else %}Unavailable{% endif %}</span>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <span style="color: var(--ink-muted);">—</span>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {% for t in prop.tenants %}
+                                    <div>
+                                        <a href="{% url 'accounts:manage_member' t.pk %}">{{ t.full_name }}</a>
+                                        <span class="mono" style="font-size: 12px; color: var(--ink-muted);">{{ t.phone_number }}</span>
+                                        {% if t.assigned_room or t.landlord_name or t.household_size %}
+                                            <div style="font-size: 12px; color: var(--ink-muted);">
+                                                {% if t.assigned_room %}Room: {{ t.assigned_room.room_name }}{% endif %}
+                                                {% if t.landlord_name %}{% if t.assigned_room %} · {% endif %}Landlord: {{ t.landlord_name }} {{ t.landlord_phone }}{% endif %}
+                                                {% if t.household_size %} (Household: {{ t.household_size }}){% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <span style="color: var(--ink-muted);">—</span>
+                                {% endfor %}
+                            </td>
+                            <td class="tabular"><strong>{{ prop.total_members }}</strong></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--ink-muted); padding: 24px;">No property records match your filter.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Add Room to Landlord</h2>
+        </div>
+        <form method="post" action="{% url 'accounts:room_create' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'accounts:property_registry' %}">
+            <div class="form-group">
+                <label class="form-label" for="adminRoomLandlordSelect">Landlord / Owner *</label>
+                <select name="landlord_id" id="adminRoomLandlordSelect" class="form-select" required>
+                    <option value="">-- Select landlord --</option>
+                    {% for ll in landlords %}
+                        <option value="{{ ll.pk }}">{{ ll.full_name }} ({{ ll.residence_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ room_form.room_name.id_for_label }}">{{ room_form.room_name.label }} *</label>
+                {{ room_form.room_name }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ room_form.description.id_for_label }}">{{ room_form.description.label }}</label>
+                {{ room_form.description }}
+            </div>
+            <div class="form-group">
+                <label class="checkbox-row">{{ room_form.is_available }} {{ room_form.is_available.label }}</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Add Available Room</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

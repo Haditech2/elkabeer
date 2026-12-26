@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Enquiries &amp; Issue Reports · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Resident Enquiries &amp; Issue Reports</h1>
+        <p>Direct questions, maintenance issues, or estate concerns to management or a specific committee.</p>
+    </div>
+</div>
+
+<div class="grid-sidebar">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Submitted Enquiries &amp; Issues</h2>
+        </div>
+
+        <div class="filter-bar">
+            <a href="{% url 'portal:enquiries' %}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+            {% for val, label in EnquiryModel.Status.choices %}
+                <a href="?status={{ val }}" class="btn btn-sm {% if status_filter == val %}btn-primary{% else %}btn-secondary{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+
+        {% if enquiries %}
+            <div style="display: grid; gap: 14px;">
+                {% for eq in enquiries %}
+                    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
+                            <div>
+                                <strong>{{ eq.subject }}</strong>
+                                <div style="font-size: 12.5px; color: var(--ink-muted);">
+                                    {{ eq.get_enquiry_type_display }},
+                                    {% if eq.committee %}{{ eq.committee.name }} Committee{% else %}General Management{% endif %},
+                                    From {{ eq.member.full_name }} ({{ eq.member.residence_label }})
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                {% if eq.status == 'resolved' or eq.status == 'closed' %}
+                                    <span class="badge badge-green">{{ eq.get_status_display }}</span>
+                                {% elif eq.status == 'in_review' or eq.status == 'assigned' or eq.status == 'in_progress' %}
+                                    <span class="badge badge-blue">{{ eq.get_status_display }}</span>
+                                {% else %}
+                                    <span class="badge badge-amber">{{ eq.get_status_display }}</span>
+                                {% endif %}
+                                {% if request.user.is_estate_admin or eq.committee and eq.committee.head_id == request.user.pk %}
+                                    <a href="{% url 'portal:enquiry_respond' eq.pk %}" class="btn btn-secondary btn-sm">Respond</a>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <p style="margin: 8px 0 0; font-size: 14px; color: var(--ink-primary); white-space: pre-line;">{{ eq.message }}</p>
+
+                        {% if eq.attachment %}
+                            <div style="margin-top: 8px;">
+                                <a href="{{ eq.attachment.url }}" target="_blank" class="btn btn-secondary btn-sm">View Attached Photo / Document</a>
+                            </div>
+                        {% endif %}
+
+                        {% if eq.response %}
+                            <div style="margin-top: 12px; padding: 10px 12px; background: var(--brand-primary-soft); border-radius: var(--radius-sm); font-size: 13.5px;">
+                                <strong>Official Response{% if eq.responded_by %} ({{ eq.responded_by.full_name }}){% endif %}:</strong><br>
+                                {{ eq.response }}
+                            </div>
+                        {% endif %}
+
+                        {% if eq.internal_notes %}
+                            {% if request.user.is_estate_admin or eq.committee and eq.committee.head_id == request.user.pk %}
+                                <div style="margin-top: 8px; padding: 8px 12px; background: var(--warning-bg); border-radius: var(--radius-sm); font-size: 12.5px; color: var(--warning-ink);">
+                                    <strong>Internal Notes (Management Only):</strong> {{ eq.internal_notes }}
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            {% include 'includes/pagination.html' %}
+        {% else %}
+            <p style="color: var(--ink-muted); margin: 0;">No enquiries or issue reports found.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Submit New Enquiry or Issue</h2>
+        </div>
+        <form method="post" action="{% url 'portal:enquiry_create' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">{{ form.enquiry_type.label }}</label>
+                {{ form.enquiry_type }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.committee.label }}</label>
+                {{ form.committee }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.subject.label }}</label>
+                {{ form.subject }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.message.label }}</label>
+                {{ form.message }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.attachment.label }}</label>
+                {{ form.attachment }}
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Submit Enquiry / Report</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

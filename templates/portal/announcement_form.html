@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Notice{% else %}Publish Notice{% endif %} · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{% if is_edit %}Edit Notice{% else %}Publish Notice or Activity{% endif %}</h1>
+    </div>
+    <a href="{% url 'portal:announcements' %}" class="btn btn-secondary">Back to Notices</a>
+</div>
+
+<div class="card" style="max-width: 720px;">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label">{{ form.title.label }}</label>
+            {{ form.title }}
+            {% if form.title.errors %}<div class="form-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">{{ form.category.label }}</label>
+                {{ form.category }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.priority.label }}</label>
+                {{ form.priority }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{{ form.body.label }}</label>
+            {{ form.body }}
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">{{ form.event_date.label }}</label>
+                {{ form.event_date }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.event_location.label }}</label>
+                {{ form.event_location }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.publish_at.label }}</label>
+                {{ form.publish_at }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.attachment.label }}</label>
+                {{ form.attachment }}
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 18px; margin-bottom: 18px; flex-wrap: wrap;">
+            <label class="checkbox-row">{{ form.is_pinned }} {{ form.is_pinned.label }}</label>
+            <label class="checkbox-row">{{ form.is_published }} {{ form.is_published.label }}</label>
+            <label class="checkbox-row">{{ form.is_archived }} {{ form.is_archived.label }}</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Publish Now{% endif %}</button>
+    </form>
+</div>
+{% endblock %}

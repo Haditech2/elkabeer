@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% block title %}Gate Code Verification - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Gatehouse Access Code Verification</h1>
+        <p>Security Operations desk for validating incoming visitor and delivery codes.</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+        <a href="{% url 'security:dashboard' %}" class="btn btn-secondary btn-sm">Security console</a>
+        <a href="{% url 'security:gate_codes' %}" class="btn btn-secondary btn-sm">All gate codes</a>
+    </div>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <form method="get" id="gateVerifyForm" class="filter-bar" style="margin-bottom: 0;">
+        <input type="text" id="gateCodeInput" name="code" value="{{ query_code }}" placeholder="Enter code e.g. EK-482917 or scan QR" class="form-input mono" style="flex: 1; min-width: 220px;">
+        <button type="submit" class="btn btn-primary">Verify code</button>
+    </form>
+
+    <div class="qr-scanner-actions">
+        <button type="button" id="startQrScanBtn" class="btn btn-secondary btn-sm">
+            <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4"/></svg>
+            <span>Scan QR with Camera</span>
+        </button>
+        <label class="btn btn-secondary btn-sm" for="qrImageInput" style="cursor: pointer;">
+            <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Snap / Upload QR Photo</span>
+            <input type="file" id="qrImageInput" accept="image/*" capture="environment" style="display: none;">
+        </label>
+    </div>
+
+    <div class="qr-scanner-panel" id="qrScannerPanel" aria-live="polite">
+        <div class="qr-video-frame">
+            <video id="qrVideo" playsinline muted></video>
+            <div class="qr-viewfinder" aria-hidden="true"></div>
+        </div>
+        <div class="qr-scanner-status" id="qrScannerStatus">Point the rear camera at the visitor's Gate Pass QR code...</div>
+        <div class="qr-scanner-controls">
+            <button type="button" id="switchCameraBtn" class="btn btn-secondary btn-sm" style="display: none;">Switch Camera</button>
+            <button type="button" id="stopQrScanBtn" class="btn btn-danger-outline btn-sm">Stop Camera</button>
+        </div>
+    </div>
+    <canvas id="qrDecodeCanvas" style="display: none;" aria-hidden="true"></canvas>
+</div>
+
+{% if searched %}
+    <div class="card" style="max-width: 640px; margin-top: 20px;">
+        {% if found_code %}
+            {% if found_code.is_currently_valid %}
+                <div class="gate-status-banner is-valid" role="status">
+                    <span>VALID FOR ENTRY</span>
+                    <span class="mono">{{ found_code.code }}</span>
+                </div>
+            {% else %}
+                <div class="gate-status-banner is-invalid" role="status">
+                    <span>{{ found_code.effective_status|upper }} — HOLD ENTRY</span>
+                    <span class="mono">{{ found_code.code }}</span>
+                </div>
+            {% endif %}
+
+            <div class="card-header">
+                <div>
+                    <div class="mono" style="font-size: 1.3rem; font-weight: 800; color: var(--brand-primary);">{{ found_code.code }}</div>
+                    <div style="font-size: 13px; color: var(--ink-muted);">{{ found_code.get_pass_type_display }}</div>
+                </div>
+                {% if found_code.is_currently_valid %}
+                    <span class="badge badge-green">Valid for entry</span>
+                {% elif found_code.effective_status == 'used' %}
+                    <span class="badge badge-blue">Already checked in</span>
+                {% elif found_code.effective_status == 'revoked' %}
+                    <span class="badge badge-red">Revoked</span>
+                {% else %}
+                    <span class="badge badge-red">Expired</span>
+                {% endif %}
+            </div>
+
+            <div style="display: grid; gap: 8px; font-size: 14px; background: var(--bg-canvas); padding: 14px; border-radius: var(--r-md); margin-bottom: 16px;">
+                <div><strong>Visitor:</strong> {{ found_code.visitor_name }} {% if found_code.visitor_phone %}(<span class="mono">{{ found_code.visitor_phone }}</span>){% endif %}</div>
+                <div><strong>Vehicle plate:</strong> {{ found_code.vehicle_plate|default:"Pedestrian / None" }}</div>
+                <div><strong>Host resident:</strong> {{ found_code.member.full_name }} (<span class="mono">{{ found_code.member.phone_number }}</span>)</div>
+                <div><strong>Destination:</strong> {{ found_code.member.residence_label }}</div>
+                <div><strong>Valid until:</strong> {{ found_code.valid_until|date:"D, d M Y, H:i" }}</div>
+                {% if found_code.purpose %}<div><strong>Purpose:</strong> {{ found_code.purpose }}</div>{% endif %}
+                {% if found_code.verified_by %}
+                    <div><strong>Checked in:</strong> {{ found_code.verified_by.full_name }} at {{ found_code.verified_at|date:"d M Y, H:i" }}</div>
+                {% endif %}
+                {% if found_code.checked_out_at %}
+                    <div><strong>Checked out:</strong> {{ found_code.checked_out_at|date:"d M Y, H:i" }}</div>
+                {% endif %}
+            </div>
+
+            {% if found_code.is_currently_valid %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="code" value="{{ found_code.code }}">
+                    <div class="form-group">
+                        <label class="form-label" for="gateNotes">Gatehouse note (optional)</label>
+                        <input type="text" id="gateNotes" name="gate_notes" class="form-input" placeholder="e.g. Verified ID card at main barrier">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Clear and check in visitor</button>
+                </form>
+            {% elif found_code.verified_at and not found_code.checked_out_at %}
+                <form method="post" action="{% url 'security:gate_code_checkout' found_code.code %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-block">Log visitor departure</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-danger" style="margin-bottom: 0;">
+                No gate access pass was found matching <strong class="mono">{{ query_code }}</strong>. Do not grant code-based entry without contacting the host resident.
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+(function () {
+    const form = document.getElementById('gateVerifyForm');
+    const input = document.getElementById('gateCodeInput');
+    const startBtn = document.getElementById('startQrScanBtn');
+    const stopBtn = document.getElementById('stopQrScanBtn');
+    const switchBtn = document.getElementById('switchCameraBtn');
+    const panel = document.getElementById('qrScannerPanel');
+    const video = document.getElementById('qrVideo');
+    const statusEl = document.getElementById('qrScannerStatus');
+    const imageInput = document.getElementById('qrImageInput');
+    const canvas = document.getElementById('qrDecodeCanvas');
+    const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+
+    let stream = null;
+    let rafId = null;
+    let facingMode = 'environment';
+    let scanning = false;
+    let barcodeDetector = null;
+
+    if ('BarcodeDetector' in window) {
+        try {
+            barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        } catch (err) {
+            barcodeDetector = null;
+        }
+    }
+
+    function extractAccessCode(rawText) {
+        const text = (rawText || '').trim();
+        if (!text) return '';
+        if (text.includes('code=')) {
+            try {
+                const urlObj = new URL(text, window.location.origin);
+                const param = urlObj.searchParams.get('code');
+                if (param) return param.trim().toUpperCase();
+            } catch (e) {}
+        }
+        const match = text.toUpperCase().match(/EK-[A-Z0-9]+/);
+        if (match) return match[0];
+        if (/^\d{6}$/.test(text)) return 'EK-' + text;
+        return text.toUpperCase();
+    }
+
+    function handleDecoded(rawText) {
+        const extracted = extractAccessCode(rawText);
+        if (!extracted) return false;
+        stopScanner();
+        if (statusEl) statusEl.textContent = 'QR code detected: ' + extracted;
+        if (input) input.value = extracted;
+        if (navigator.vibrate) {
+            try { navigator.vibrate(100); } catch (e) {}
+        }
+        if (form) form.submit();
+        return true;
+    }
+
+    async function decodeFrame(source, width, height) {
+        if (barcodeDetector) {
+            try {
+                const codes = await barcodeDetector.detect(source);
+                if (codes && codes.length && codes[0].rawValue) {
+                    return codes[0].rawValue;
+                }
+            } catch (e) {}
+        }
+        if (typeof window.jsQR === 'function' && ctx && width > 0 && height > 0) {
+            canvas.width = width;
+            canvas.height = height;
+            ctx.drawImage(source, 0, 0, width, height);
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const result = window.jsQR(imageData.data, width, height, { inversionAttempts: 'dontInvert' });
+            if (result && result.data) {
+                return result.data;
+            }
+        }
+        return null;
+    }
+
+    async function scanLoop() {
+        if (!scanning || !video) return;
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+            const decoded = await decodeFrame(video, video.videoWidth, video.videoHeight);
+            if (decoded && handleDecoded(decoded)) {
+                return;
+            }
+        }
+        rafId = window.requestAnimationFrame(scanLoop);
+    }
+
+    function stopScanner() {
+        scanning = false;
+        if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+        if (video) video.srcObject = null;
+        if (panel) panel.classList.remove('open');
+    }
+
+    async function startScanner() {
+        if (!panel || !video) return;
+        panel.classList.add('open');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (statusEl) {
+                statusEl.textContent = 'Live camera requires HTTPS or localhost. Use "Snap / Upload QR Photo" below instead.';
+            }
+            return;
+        }
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+        try {
+            if (statusEl) statusEl.textContent = 'Starting camera...';
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false,
+            });
+            video.srcObject = stream;
+            await video.play();
+            scanning = true;
+            if (statusEl) statusEl.textContent = 'Point the camera at the visitor Gate Pass QR code...';
+            if (switchBtn && navigator.mediaDevices.enumerateDevices) {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cams = devices.filter(d => d.kind === 'videoinput');
+                switchBtn.style.display = cams.length > 1 ? 'inline-flex' : 'none';
+            }
+            scanLoop();
+        } catch (err) {
+            if (statusEl) {
+                statusEl.textContent = 'Camera access denied or unavailable. Use "Snap / Upload QR Photo" or enter code manually.';
+            }
+        }
+    }
+
+    if (startBtn) startBtn.addEventListener('click', startScanner);
+    if (stopBtn) stopBtn.addEventListener('click', stopScanner);
+    if (switchBtn) {
+        switchBtn.addEventListener('click', function () {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            startScanner();
+        });
+    }
+
+    if (imageInput) {
+        imageInput.addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            panel.classList.add('open');
+            if (statusEl) statusEl.textContent = 'Reading QR code from image...';
+            const img = new Image();
+            const objUrl = URL.createObjectURL(file);
+            img.onload = async function () {
+                const maxDim = 1200;
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const decoded = await decodeFrame(img, w, h);
+                URL.revokeObjectURL(objUrl);
+                if (!decoded || !handleDecoded(decoded)) {
+                    if (statusEl) statusEl.textContent = 'No QR code detected in that photo. Try a closer, clearer shot or enter the code manually.';
+                }
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(objUrl);
+                if (statusEl) statusEl.textContent = 'Could not load image file.';
+            };
+            img.src = objUrl;
+        });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('scan') === '1') {
+        startScanner();
+    }
+})();
+</script>
+{% endblock %}

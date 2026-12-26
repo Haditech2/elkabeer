@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Security Incident Logbook - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Security Incident Logbook</h1>
+        <p>Track gatehouse incidents, perimeter observations, and shift handovers.</p>
+    </div>
+    <a href="{% url 'security:dashboard' %}" class="btn btn-secondary btn-sm">Security console</a>
+</div>
+
+<div class="grid-sidebar">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Recorded incidents ({{ incidents.count }})</h2>
+        </div>
+
+        <form method="get" class="filter-bar">
+            <select name="status" class="form-select">
+                <option value="">All statuses</option>
+                {% for val, label in IncidentModel.Status.choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="severity" class="form-select">
+                <option value="">All severities</option>
+                {% for val, label in IncidentModel.Severity.choices %}
+                    <option value="{{ val }}" {% if severity_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{% url 'security:incidents' %}" class="btn btn-secondary btn-sm">Reset</a>
+        </form>
+
+        {% if incidents %}
+            <div class="compact-list">
+                {% for inc in incidents %}
+                    <div class="compact-item">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                                <span class="mono" style="font-size: 12.5px; color: var(--ink-muted);">{{ inc.incident_code }}</span>
+                                <span class="badge badge-neutral">{{ inc.get_category_display }}</span>
+                                {% if inc.severity == 'critical' or inc.severity == 'high' %}
+                                    <span class="badge badge-red">{{ inc.get_severity_display }}</span>
+                                {% elif inc.severity == 'medium' %}
+                                    <span class="badge badge-amber">{{ inc.get_severity_display }}</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">{{ inc.get_severity_display }}</span>
+                                {% endif %}
+                                {% if inc.status == 'resolved' %}
+                                    <span class="badge badge-green">Resolved</span>
+                                {% elif inc.status == 'investigating' %}
+                                    <span class="badge badge-blue">Investigating</span>
+                                {% else %}
+                                    <span class="badge badge-amber">Open</span>
+                                {% endif %}
+                            </div>
+                            <strong>{{ inc.title }}</strong>
+                            <div style="font-size: 13px; color: var(--ink-muted); margin-bottom: 6px;">
+                                {{ inc.location }}, reported by {{ inc.reported_by.full_name }} on {{ inc.created_at|date:"d M Y, H:i" }}
+                            </div>
+                            <p style="margin: 0; font-size: 14px; color: var(--ink-secondary); white-space: pre-line;">{{ inc.description }}</p>
+                            {% if inc.resolution_notes %}
+                                <div style="margin-top: 8px; padding: 10px 12px; background: var(--brand-primary-soft); border-radius: var(--r-sm); font-size: 13.5px;">
+                                    <strong>Resolution{% if inc.resolved_by %} ({{ inc.resolved_by.full_name }}){% endif %}:</strong> {{ inc.resolution_notes }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'security:incident_update' inc.pk %}" class="btn btn-secondary btn-sm">Update</a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="margin: 0; color: var(--ink-muted);">No security incidents match your filter.</p>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Report security incident</h2>
+            </div>
+            <form method="post" action="{% url 'security:incident_create' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">{{ incident_form.title.label }}</label>
+                    {{ incident_form.title }}
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">{{ incident_form.category.label }}</label>
+                        {{ incident_form.category }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ incident_form.severity.label }}</label>
+                        {{ incident_form.severity }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{{ incident_form.location.label }}</label>
+                    {{ incident_form.location }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{{ incident_form.description.label }}</label>
+                    {{ incident_form.description }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Record incident</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent patrol &amp; shift logs</h2>
+            </div>
+            {% if shift_logs %}
+                <div class="timeline">
+                    {% for sl in shift_logs %}
+                        <div class="timeline-item">
+                            <div style="font-size: 13.5px; font-weight: 600;">{{ sl.get_shift_type_display }}</div>
+                            <div style="font-size: 12.5px; color: var(--ink-muted); margin-bottom: 3px;">{{ sl.officer.full_name }}, {{ sl.logged_at|date:"d M Y, H:i" }}</div>
+                            <div style="font-size: 13.5px; color: var(--ink-secondary);">{{ sl.checkpoint_summary }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">No shift logs recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

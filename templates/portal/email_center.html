@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Admin Email Dispatch · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Email Dispatch</h1>
+        <p>Send general announcements by email to verified groups or message a specific resident directly.</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="{% url 'accounts:member_directory' %}" class="btn btn-secondary btn-sm">Member Directory</a>
+        <a href="{% url 'portal:dashboard' %}" class="btn btn-secondary btn-sm">Admin Dashboard</a>
+    </div>
+</div>
+
+<div class="grid-sidebar">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Compose Official Email</h2>
+            <span class="badge {% if smtp_configured %}badge-green{% else %}badge-amber{% endif %}">
+                {% if smtp_configured %}SMTP Live{% else %}Console / Dev Mailer{% endif %}
+            </span>
+        </div>
+
+        <form method="post" id="adminEmailForm" data-confirm="Dispatch this email to the selected recipient scope?">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+            {% endif %}
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.dispatch_mode.id_for_label }}">{{ form.dispatch_mode.label }} *</label>
+                {{ form.dispatch_mode }}
+                <div class="form-help">{{ email_ready_count }} active verified member(s) currently have an email address on record.</div>
+                {% if form.dispatch_mode.errors %}<div class="form-error">{{ form.dispatch_mode.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div id="singleRecipientWrap" style="display: none; padding: 14px; background: var(--bg-canvas); border: 1px solid var(--hairline); border-radius: var(--r-md); margin-bottom: 16px;">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.recipient_member.id_for_label }}">{{ form.recipient_member.label }}</label>
+                    {{ form.recipient_member }}
+                    {% if form.recipient_member.errors %}<div class="form-error">{{ form.recipient_member.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="{{ form.custom_email.id_for_label }}">{{ form.custom_email.label }}</label>
+                    {{ form.custom_email }}
+                    {% if form.custom_email.errors %}<div class="form-error">{{ form.custom_email.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.subject.id_for_label }}">{{ form.subject.label }} *</label>
+                {{ form.subject }}
+                {% if form.subject.errors %}<div class="form-error">{{ form.subject.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.message.id_for_label }}">{{ form.message.label }} *</label>
+                {{ form.message }}
+                {% if form.message.errors %}<div class="form-error">{{ form.message.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-row">{{ form.also_notify_in_app }} {{ form.also_notify_in_app.label }}</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Send Email</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Recent Dispatches ({{ page_obj.paginator.count }})</h2>
+        </div>
+
+        {% if logs %}
+            <div class="compact-list">
+                {% for log in logs %}
+                    <div class="compact-item" style="flex-direction: column; align-items: stretch; gap: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+                            <strong>{{ log.subject }}</strong>
+                            {% if log.status == 'sent' %}
+                                <span class="badge badge-green">Sent ({{ log.recipients_count }})</span>
+                            {% elif log.status == 'in_app_only' %}
+                                <span class="badge badge-blue">In-App Only</span>
+                            {% else %}
+                                <span class="badge badge-red">Failed</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size: 12.5px; color: var(--ink-muted);">
+                            {{ log.get_dispatch_mode_display }} · {{ log.recipient_summary }}
+                        </div>
+                        <div style="font-size: 13px; color: var(--ink-secondary); white-space: pre-line;">{{ log.body|truncatewords:24 }}</div>
+                        <div style="font-size: 11.5px; color: var(--ink-muted);">
+                            By {% if log.sender %}{{ log.sender.full_name }}{% else %}Admin{% endif %} · {{ log.created_at|date:"d M Y, H:i" }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            {% include 'includes/pagination.html' %}
+        {% else %}
+            <p style="margin: 0; color: var(--ink-muted);">No estate emails have been dispatched yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const modeSelect = document.getElementById('{{ form.dispatch_mode.id_for_label }}');
+    const singleWrap = document.getElementById('singleRecipientWrap');
+    function syncSingleBox() {
+        if (!modeSelect || !singleWrap) return;
+        singleWrap.style.display = modeSelect.value === 'single' ? 'block' : 'none';
+    }
+    if (modeSelect) {
+        modeSelect.addEventListener('change', syncSingleBox);
+        syncSingleBox();
+    }
+})();
+</script>
+{% endblock %}

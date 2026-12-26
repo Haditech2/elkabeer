@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Resident Gate Lookup - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Resident Gate Verification Lookup</h1>
+        <p>Verify verified resident, landlord, and tenant residence records at the main gatehouse.</p>
+    </div>
+    <a href="{% url 'security:dashboard' %}" class="btn btn-secondary btn-sm">Security console</a>
+</div>
+
+<div class="card" style="max-width: 720px; margin-bottom: 20px;">
+    <form method="get" class="filter-bar" style="margin-bottom: 0;">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by resident name, street, house number, or phone..." class="form-input" style="flex: 1; min-width: 240px;">
+        <button type="submit" class="btn btn-primary">Search residents</button>
+    </form>
+</div>
+
+{% if query %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Verification results ({{ residents|length }})</h2>
+        </div>
+        {% if residents %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Verified resident</th>
+                            <th>Residence</th>
+                            <th>Relationship</th>
+                            <th>Phone</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in residents %}
+                            <tr>
+                                <td><strong>{{ r.full_name }}</strong></td>
+                                <td>{{ r.residence_label }}</td>
+                                <td>{{ r.get_property_relationship_display }}</td>
+                                <td class="mono">{{ r.phone_number }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="margin: 0; color: var(--ink-muted);">No verified resident matched "{{ query }}".</p>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

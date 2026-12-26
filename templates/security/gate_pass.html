@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Gate Pass {{ gate_code.code }} - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+    <div>
+        <h1>Estate Gate Access Pass</h1>
+        <p>Share this access code or QR pass with your visitor for verification at the El-Kabir Keffi gatehouse.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <button type="button" onclick="window.print()" class="btn btn-primary">Print or save pass</button>
+        <a href="{% url 'security:gate_codes' %}" class="btn btn-secondary">All access codes</a>
+    </div>
+</div>
+
+<div class="receipt-sheet" style="max-width: 560px;">
+    <div class="receipt-header">
+        <div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--brand-primary);">
+                El-Kabir Police Housing Estate, Keffi
+            </div>
+            <h2 style="margin: 4px 0 4px; font-size: 1.35rem;">Gate Entry Access Pass</h2>
+            <div style="font-size: 13.5px; color: var(--ink-secondary);">{{ gate_code.get_pass_type_display }}</div>
+        </div>
+        <img src="{{ qr_data_uri }}" alt="Gate Pass QR Code" style="width: 90px; height: 90px; border: 1px solid var(--hairline); border-radius: var(--r-md); padding: 4px;">
+    </div>
+
+    <div style="text-align: center; background: var(--brand-primary-soft); border: 1px dashed var(--brand-primary); border-radius: var(--r-md); padding: 18px; margin-bottom: 20px;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--brand-primary); margin-bottom: 4px;">Gate access code</div>
+        <div class="mono" style="font-size: 2rem; font-weight: 800; letter-spacing: 0.08em; color: var(--brand-primary);" id="gateCodeValue">
+            {{ gate_code.code }}
+        </div>
+        <div style="margin-top: 8px;">
+            {% with st=gate_code.effective_status %}
+                {% if st == 'active' %}
+                    <span class="badge badge-green">Active and valid for entry</span>
+                {% elif st == 'used' %}
+                    <span class="badge badge-blue">Checked in ({{ gate_code.verified_at|date:"d M Y, H:i" }})</span>
+                {% elif st == 'revoked' %}
+                    <span class="badge badge-red">Revoked</span>
+                {% else %}
+                    <span class="badge badge-neutral">Expired</span>
+                {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+
+    <div style="display: grid; gap: 9px; font-size: 14px; background: var(--bg-canvas); padding: 16px; border-radius: var(--r-md); margin-bottom: 18px;">
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: var(--ink-secondary);">Visitor or bearer</span>
+            <strong>{{ gate_code.visitor_name }}</strong>
+        </div>
+        {% if gate_code.visitor_phone %}
+            <div style="display: flex; justify-content: space-between; gap: 12px;">
+                <span style="color: var(--ink-secondary);">Visitor phone</span>
+                <span class="mono">{{ gate_code.visitor_phone }}</span>
+            </div>
+        {% endif %}
+        {% if gate_code.vehicle_plate %}
+            <div style="display: flex; justify-content: space-between; gap: 12px;">
+                <span style="color: var(--ink-secondary);">Vehicle plate</span>
+                <span class="mono"><strong>{{ gate_code.vehicle_plate }}</strong></span>
+            </div>
+        {% endif %}
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: var(--ink-secondary);">Host resident</span>
+            <strong>{{ gate_code.member.full_name }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: var(--ink-secondary);">Destination residence</span>
+            <strong>{{ gate_code.member.residence_label }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: var(--ink-secondary);">Valid until</span>
+            <span>{{ gate_code.valid_until|date:"D, d M Y, H:i" }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: var(--ink-secondary);">Usage policy</span>
+            <span>{% if gate_code.is_single_use %}Single entry{% else %}Multiple entries within window{% endif %}</span>
+        </div>
+        {% if gate_code.purpose %}
+            <div style="display: flex; justify-content: space-between; gap: 12px;">
+                <span style="color: var(--ink-secondary);">Purpose</span>
+                <span>{{ gate_code.purpose }}</span>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="copyGateCodeBtn" class="btn btn-secondary" style="flex: 1;" onclick="copyGateCode('{{ gate_code.code }}')">
+            Copy code ({{ gate_code.code }})
+        </button>
+        <button type="button" id="shareGatePassBtn" class="btn btn-secondary" style="flex: 1;" onclick="shareGatePass('{{ gate_code.code }}', '{{ gate_code.visitor_name|escapejs }}', '{{ gate_code.member.residence_label|escapejs }}', '{{ gate_code.valid_until|date:"D, d M Y, H:i" }}')">
+            Share pass
+        </button>
+        <a href="https://wa.me/?text={{ 'El-Kabir Estate Gate Pass '|urlencode }}{{ gate_code.code|urlencode }}{{ ' for '|urlencode }}{{ gate_code.visitor_name|urlencode }}{{ ' ('|urlencode }}{{ gate_code.member.residence_label|urlencode }}{{ '). Valid until '|urlencode }}{{ gate_code.valid_until|date:'d M Y H:i'|urlencode }}" target="_blank" rel="noopener" class="btn btn-primary" style="flex: 1;">
+            WhatsApp
+        </a>
+        {% if can_verify and gate_code.is_currently_valid %}
+            <a href="{% url 'security:gate_code_verify' %}?code={{ gate_code.code }}" class="btn btn-accent" style="flex: 1;">Verify at gate</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyGateCode(code) {
+    const btn = document.getElementById('copyGateCodeBtn');
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(() => {
+            if (btn) {
+                const prev = btn.textContent;
+                btn.textContent = 'Copied ' + code + '!';
+                setTimeout(() => { btn.textContent = prev; }, 2000);
+            }
+        });
+    }
+}
+
+function shareGatePass(code, visitor, residence, validUntil) {
+    const shareText = 'El-Kabir Police Housing Estate Gate Pass\nCode: ' + code + '\nVisitor: ' + visitor + '\nDestination: ' + residence + '\nValid until: ' + validUntil;
+    if (navigator.share) {
+        navigator.share({
+            title: 'El-Kabir Gate Pass ' + code,
+            text: shareText,
+            url: window.location.href,
+        }).catch(() => {});
+    } else {
+        copyGateCode(shareText);
+    }
+}
+</script>
+{% endblock %}

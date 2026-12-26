@@ -1,0 +1,505 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Estate Administration - El-Kabir Police Housing Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Administration</h1>
+        <p>{{ request.user.full_name }}, {{ request.user.role_summary }}</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="{% url 'portal:export_admin_excel' %}" class="btn btn-secondary btn-sm">Export Excel</a>
+        <a href="{% url 'portal:export_admin_pdf' %}" class="btn btn-secondary btn-sm">Export PDF</a>
+        <a href="{% url 'portal:email_center' %}" class="btn btn-secondary btn-sm">Send Email</a>
+        <a href="?view=member" class="btn btn-secondary btn-sm">Member View</a>
+        <a href="{% url 'portal:announcement_create' %}" class="btn btn-primary btn-sm">Publish Notice</a>
+    </div>
+</div>
+
+<!-- Fernly 4-Card KPI Row (Emerald Hero + 3 White Cards) -->
+{% if m.pending_members %}
+<div class="action-alert-bar" role="region" aria-label="Pending member signups" style="margin-bottom: 18px;">
+    <div class="action-alert-lead">
+        <span class="action-alert-dot" aria-hidden="true"></span>
+        <div>
+            <strong>{{ m.pending_members }} new signup{{ m.pending_members|pluralize }} awaiting verification</strong>
+            — review residence and landlord details to activate member access.
+        </div>
+    </div>
+    <a href="{% url 'accounts:member_directory' %}?status=pending" class="btn btn-primary btn-sm" style="position: relative; z-index: 1;">Review Signups</a>
+</div>
+{% endif %}
+<section class="kpi-grid" aria-label="Estate summary">
+    <div class="kpi-card is-hero">
+        <div class="kpi-top">
+            <span class="kpi-label">Verified Members</span>
+            <a href="{% url 'accounts:member_directory' %}" class="kpi-arrow" aria-label="Review members" title="Review members">↗</a>
+        </div>
+        <div class="kpi-value">{{ m.approved_members }}</div>
+        <div class="kpi-foot">
+            {% if m.pending_members %}<span class="kpi-pill">{{ m.pending_members }} pending</span>{% endif %}
+            <span>{{ m.owners_count }} owners · {{ m.landlords_count }} landlords · {{ m.tenants_count }} tenants</span>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Estate Dues Collected</span>
+            <a href="{% url 'payments:reconcile_list' %}" class="kpi-arrow" aria-label="Reconcile dues" title="Reconcile dues">↗</a>
+        </div>
+        <div class="kpi-value">₦{{ m.total_collected|floatformat:2|intcomma }}</div>
+        <div class="kpi-foot">
+            <span>{{ m.reconciled_payments }} reconciled · {{ m.unreconciled_payments }} awaiting</span>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Approved Committee Funding</span>
+            <a href="{% url 'portal:funding_list' %}" class="kpi-arrow" aria-label="Review funding" title="Review funding">↗</a>
+        </div>
+        <div class="kpi-value">₦{{ m.approved_funding_total|floatformat:2|intcomma }}</div>
+        <div class="kpi-foot">
+            <span>{{ m.pending_funding }} in review · {{ m.committees_count }} committees</span>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Open Enquiries &amp; Issues</span>
+            <a href="{% url 'portal:enquiries' %}" class="kpi-arrow" aria-label="Review enquiries" title="Review enquiries">↗</a>
+        </div>
+        <div class="kpi-value">{{ m.open_enquiries }}</div>
+        <div class="kpi-foot">
+            <span>{{ m.total_members }} registered · {{ m.committees_count }} committees</span>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Executive Charts -->
+<section class="charts-grid" aria-label="Estate analytics charts">
+    <div class="chart-card">
+        <div class="card-header" style="margin-bottom: 4px;">
+            <h2 class="card-title">Dues collected by charge</h2>
+            <span style="font-size: 12.5px; color: var(--ink-muted);">NGN</span>
+        </div>
+        <div class="chart-stage">
+            <canvas id="revenueByChargeChart" aria-label="Bar chart of dues collected by charge"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="card-header" style="margin-bottom: 4px;">
+            <h2 class="card-title">Committee funding overview</h2>
+            <span style="font-size: 12.5px; color: var(--ink-muted);">Requested, approved, spent</span>
+        </div>
+        <div class="chart-stage">
+            <canvas id="committeeFundingChart" aria-label="Grouped bar chart of committee funding"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="card-header" style="margin-bottom: 4px;">
+            <h2 class="card-title">Residence mix</h2>
+            <span style="font-size: 12.5px; color: var(--ink-muted);">{{ m.approved_members }} verified</span>
+        </div>
+        <div class="chart-stage">
+            <canvas id="residenceMixChart" aria-label="Doughnut chart of residence composition"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="card-header" style="margin-bottom: 4px;">
+            <h2 class="card-title">Funding request statuses</h2>
+            <a href="{% url 'portal:funding_list' %}" style="font-size: 12.5px;">Open queue</a>
+        </div>
+        <div class="chart-stage">
+            <canvas id="fundingStatusChart" aria-label="Bar chart of committee funding request statuses"></canvas>
+        </div>
+    </div>
+</section>
+
+<div class="grid-sidebar">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Pending membership approvals</h2>
+                <a href="{% url 'accounts:member_directory' %}?status=pending" class="btn btn-secondary btn-sm">View all pending</a>
+            </div>
+            {% if pending_members_list %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Applicant</th>
+                                <th>Residence</th>
+                                <th>Relationship</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pm in pending_members_list %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ pm.full_name }}</strong>
+                                        <div class="mono" style="font-size: 12.5px; color: var(--ink-muted);">{{ pm.phone_number }}</div>
+                                    </td>
+                                    <td>{{ pm.residence_label }}</td>
+                                    <td>{{ pm.get_property_relationship_display }}</td>
+                                    <td>
+                                        <div style="display: flex; gap: 6px;">
+                                            <form method="post" action="{% url 'accounts:approve_member' pm.pk %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-primary btn-sm">Approve member</button>
+                                            </form>
+                                            <a href="{% url 'accounts:manage_member' pm.pk %}" class="btn btn-secondary btn-sm">Inspect record</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">All submitted resident registrations have been reviewed.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Committee funding queue</h2>
+                <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary btn-sm">View all requests</a>
+            </div>
+            {% if funding_queue %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Committee and title</th>
+                                <th>Requested</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fr in funding_queue %}
+                                <tr>
+                                    <td class="mono">{{ fr.request_code }}</td>
+                                    <td>
+                                        <strong>{{ fr.title }}</strong>
+                                        <div style="font-size: 13px; color: var(--ink-muted);">
+                                            {{ fr.committee.name }} Committee, {{ fr.requested_by.full_name }}
+                                        </div>
+                                    </td>
+                                    <td class="tabular"><strong>₦{{ fr.amount_requested|floatformat:2|intcomma }}</strong></td>
+                                    <td>
+                                        {% if fr.status == 'forwarded' or fr.status == 'financial_review' %}
+                                            <span class="badge badge-royal">{{ fr.get_status_display }}{% if fr.assigned_officer %} · {{ fr.assigned_officer.full_name }}{% endif %}</span>
+                                        {% elif fr.status == 'awaiting_final' %}
+                                            <span class="badge badge-gold">Awaiting Final Approval</span>
+                                        {% elif fr.status == 'returned' %}
+                                            <span class="badge badge-amber">Returned for Correction</span>
+                                        {% elif fr.status == 'under_review' %}
+                                            <span class="badge badge-blue">Under Admin Review</span>
+                                        {% else %}
+                                            <span class="badge badge-neutral">{{ fr.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'portal:funding_detail' fr.pk %}" class="btn btn-primary btn-sm">Review request</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">No committee funding requests are currently awaiting action.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent estate payments</h2>
+                <a href="{% url 'payments:reconcile_list' %}" class="btn btn-secondary btn-sm">Open payment ledger</a>
+            </div>
+            {% if recent_payments %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Purpose</th>
+                                <th>Amount</th>
+                                <th>Reconciliation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in recent_payments %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ p.member.full_name }}</strong>
+                                        <div style="font-size: 13px; color: var(--ink-muted);">{{ p.member.residence_label }}</div>
+                                    </td>
+                                    <td>
+                                        {{ p.charge.title }}
+                                        <div class="mono" style="font-size: 12px; color: var(--ink-muted);">{{ p.receipt_number|default:p.reference }}</div>
+                                    </td>
+                                    <td class="tabular"><strong>₦{{ p.base_amount|floatformat:2|intcomma }}</strong></td>
+                                    <td>
+                                        {% if p.status == 'success' and p.is_reconciled %}
+                                            <span class="badge badge-green">Reconciled</span>
+                                        {% elif p.status == 'success' %}
+                                            <span class="badge badge-amber">Unreconciled</span>
+                                        {% else %}
+                                            <span class="badge badge-neutral">{{ p.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">No estate payments have been recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Verified residence mix</h2>
+                <span class="badge badge-neutral">{{ m.approved_members }} total</span>
+            </div>
+            <div class="segmented-bar" aria-label="Residence composition">
+                <div class="seg-owners" style="width: {{ m.owners_pct }}%;"></div>
+                <div class="seg-landlords" style="width: {{ m.landlords_pct }}%;"></div>
+                <div class="seg-tenants" style="width: {{ m.tenants_pct }}%;"></div>
+            </div>
+            <div class="legend-list">
+                <div class="legend-row">
+                    <span><span class="legend-dot seg-owners"></span>Resident house owners</span>
+                    <strong class="tabular">{{ m.owners_count }} ({{ m.owners_pct }}%)</strong>
+                </div>
+                <div class="legend-row">
+                    <span><span class="legend-dot seg-landlords"></span>Non-resident landlords</span>
+                    <strong class="tabular">{{ m.landlords_count }} ({{ m.landlords_pct }}%)</strong>
+                </div>
+                <div class="legend-row">
+                    <span><span class="legend-dot seg-tenants"></span>Tenants</span>
+                    <strong class="tabular">{{ m.tenants_count }} ({{ m.tenants_pct }}%)</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Open enquiries and issues</h2>
+                <a href="{% url 'portal:enquiries' %}" class="btn btn-secondary btn-sm">View all enquiries</a>
+            </div>
+            {% if open_enquiries_list %}
+                <div class="compact-list">
+                    {% for eq in open_enquiries_list %}
+                        <div class="compact-item">
+                            <div>
+                                <strong style="font-size: 14px;">{{ eq.subject }}</strong>
+                                <div style="font-size: 13px; color: var(--ink-muted);">
+                                    {{ eq.member.full_name }}, {% if eq.committee %}{{ eq.committee.name }} Committee{% else %}General Management{% endif %}
+                                </div>
+                            </div>
+                            <a href="{% url 'portal:enquiry_respond' eq.pk %}" class="btn btn-secondary btn-sm">Respond</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">No open enquiries or issue reports.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Announcements &amp; upcoming activities</h2>
+                <a href="{% url 'portal:announcements' %}" class="btn btn-secondary btn-sm">View all notices</a>
+            </div>
+            {% if upcoming_activities or latest_announcements %}
+                <div class="compact-list">
+                    {% for ev in upcoming_activities %}
+                        <div class="compact-item">
+                            <div>
+                                <span class="badge badge-gold" style="margin-bottom: 3px;">Upcoming Activity</span>
+                                <div style="font-weight: 600; font-size: 14px;">{{ ev.title }}</div>
+                                <div style="font-size: 12.5px; color: var(--ink-muted);">
+                                    {% if ev.event_date %}{{ ev.event_date|date:"D, d M Y · H:i" }}{% endif %}{% if ev.event_location %} · {{ ev.event_location }}{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    {% for ann in latest_announcements %}
+                        <div class="compact-item">
+                            <div>
+                                <div style="font-weight: 600; font-size: 14px;">{{ ann.title }}</div>
+                                <div style="font-size: 12.5px; color: var(--ink-muted);">{{ ann.get_category_display }} · {{ ann.created_at|date:"d M Y" }}</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">No notices or activities scheduled yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Audit trail</h2>
+                <a href="{% url 'portal:audit_trail' %}" class="btn btn-secondary btn-sm">Open audit log</a>
+            </div>
+            {% if recent_audit %}
+                <div class="timeline">
+                    {% for log in recent_audit %}
+                        <div class="timeline-item">
+                            <div style="font-size: 13.5px; font-weight: 600;">{{ log.summary }}</div>
+                            <div style="font-size: 12.5px; color: var(--ink-muted);">
+                                {{ log.actor_name }}, {{ log.created_at|date:"d M Y, H:i" }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="margin: 0; color: var(--ink-muted);">No audit entries recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{{ revenue_by_charge|json_script:"revenueByChargeData" }}
+{{ committee_funding_summary|json_script:"committeeFundingData" }}
+{{ residence_mix|json_script:"residenceMixData" }}
+{{ funding_status_chart|json_script:"fundingStatusData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.font.family = "'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
+    Chart.defaults.color = '#475569';
+
+    const revData = JSON.parse(document.getElementById('revenueByChargeData').textContent || '{}');
+    const fundData = JSON.parse(document.getElementById('committeeFundingData').textContent || '{}');
+    const mixData = JSON.parse(document.getElementById('residenceMixData').textContent || '{}');
+    const statusData = JSON.parse(document.getElementById('fundingStatusData').textContent || '{}');
+
+    const revCtx = document.getElementById('revenueByChargeChart');
+    if (revCtx && revData.labels) {
+        new Chart(revCtx, {
+            type: 'bar',
+            data: {
+                labels: revData.labels.map(l => l.length > 22 ? l.slice(0, 22) + '...' : l),
+                datasets: [{
+                    label: 'Collected (₦)',
+                    data: revData.values,
+                    backgroundColor: revData.values.map((_, i) => i % 2 === 0 ? '#144D32' : '#5BB485'),
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    maxBarThickness: 32,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(17,24,39,0.06)' },
+                        ticks: { callback: v => '₦' + Number(v).toLocaleString() },
+                    },
+                },
+            },
+        });
+    }
+
+    const fundCtx = document.getElementById('committeeFundingChart');
+    if (fundCtx && fundData.labels) {
+        new Chart(fundCtx, {
+            type: 'bar',
+            data: {
+                labels: fundData.labels.map(l => l.length > 14 ? l.slice(0, 14) + '...' : l),
+                datasets: [
+                    { label: 'Requested', data: fundData.requested, backgroundColor: '#D1D5DB', borderRadius: 6 },
+                    { label: 'Approved', data: fundData.approved, backgroundColor: '#144D32', borderRadius: 6 },
+                    { label: 'Spent', data: fundData.spent, backgroundColor: '#B68D40', borderRadius: 6 },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(17,24,39,0.06)' },
+                        ticks: { callback: v => '₦' + Number(v).toLocaleString() },
+                    },
+                },
+            },
+        });
+    }
+
+    const mixCtx = document.getElementById('residenceMixChart');
+    if (mixCtx && mixData.labels) {
+        new Chart(mixCtx, {
+            type: 'doughnut',
+            data: {
+                labels: mixData.labels,
+                datasets: [{
+                    data: mixData.values,
+                    backgroundColor: ['#144D32', '#5BB485', '#B68D40'],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 2,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } } },
+            },
+        });
+    }
+
+    const statusCtx = document.getElementById('fundingStatusChart');
+    if (statusCtx && statusData.labels) {
+        new Chart(statusCtx, {
+            type: 'bar',
+            data: {
+                labels: statusData.labels,
+                datasets: [{
+                    label: 'Requests',
+                    data: statusData.values,
+                    backgroundColor: ['#9CA3AF', '#5BB485', '#B68D40', '#D97706', '#144D32', '#991B1B'],
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    maxBarThickness: 36,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(17,24,39,0.06)' } },
+                },
+            },
+        });
+    }
+})();
+</script>
+{% endblock %}

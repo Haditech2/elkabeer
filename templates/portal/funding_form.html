@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Correct &amp; Resubmit {{ fr.request_code }}{% else %}New Funding Request{% endif %} · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{% if is_edit %}Correct &amp; Resubmit {{ fr.request_code }}{% else %}New Funding Request{% endif %}</h1>
+    </div>
+    <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary">Back to Funding Requests</a>
+</div>
+
+{% if is_edit and fr.current_comment %}
+    <div class="alert alert-warning" style="max-width: 760px;">
+        <strong>Correction Requested:</strong> {{ fr.current_comment }}
+    </div>
+{% endif %}
+
+<div class="card" style="max-width: 780px;">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">{{ form.committee.label }} *</label>
+                {{ form.committee }}
+                {% if form.committee.errors %}<div class="form-error">{{ form.committee.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.amount_requested.label }} *</label>
+                {{ form.amount_requested }}
+                {% if form.amount_requested.errors %}<div class="form-error">{{ form.amount_requested.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.priority.label }}</label>
+                {{ form.priority }}
+                {% if form.priority.errors %}<div class="form-error">{{ form.priority.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.expected_date.label }}</label>
+                {{ form.expected_date }}
+                {% if form.expected_date.errors %}<div class="form-error">{{ form.expected_date.errors|join:", " }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{{ form.title.label }} *</label>
+            {{ form.title }}
+            {% if form.title.errors %}<div class="form-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{{ form.purpose.label }} *</label>
+            {{ form.purpose }}
+            {% if form.purpose.errors %}<div class="form-error">{{ form.purpose.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{{ form.detailed_justification.label }}</label>
+            {{ form.detailed_justification }}
+            {% if form.detailed_justification.errors %}<div class="form-error">{{ form.detailed_justification.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{{ form.breakdown.label }}</label>
+            {{ form.breakdown }}
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">{{ form.supporting_document.label }}</label>
+                {{ form.supporting_document }}
+                {% if is_edit and fr.supporting_document %}
+                    <div class="form-help">Current file: <a href="{{ fr.supporting_document.url }}" target="_blank">{{ fr.supporting_document.name }}</a></div>
+                {% endif %}
+                {% if form.supporting_document.errors %}<div class="form-error">{{ form.supporting_document.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.additional_comments.label }}</label>
+                {{ form.additional_comments }}
+            </div>
+        </div>
+
+        {% if is_edit %}
+            <div class="form-group">
+                <label class="form-label" for="resubmitNote">Correction / Revision Note</label>
+                <input type="text" id="resubmitNote" name="resubmit_note" class="form-input" placeholder="Briefly describe updates or corrections...">
+            </div>
+        {% endif %}
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" name="save_mode" value="draft" class="btn btn-secondary">
+                Save as Draft
+            </button>
+            <button type="submit" name="save_mode" value="submit" class="btn btn-primary">
+                {% if is_edit %}Save &amp; Submit Request{% else %}Submit Funding Request{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

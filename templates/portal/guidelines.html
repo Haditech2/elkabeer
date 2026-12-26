@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Estate Guidelines &amp; Fee Schedule - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Guidelines &amp; Payment Fee Schedule</h1>
+        <p>Official governance rules, gatehouse access policy, and online payment service terms for El-Kabir Police
+            Housing Estate, Keffi.</p>
+    </div>
+    <a href="{% url 'portal:dashboard' %}" class="btn btn-secondary btn-sm">Back to overview</a>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">1. Membership &amp; Residence Verification</h2>
+        </div>
+        <div style="display: grid; gap: 10px; font-size: 14px; color: var(--ink-secondary);">
+            <p style="margin: 0;">Every resident house owner, non-resident landlord, and tenant must register with their
+                full name, phone number, street name, and house number.</p>
+            <p style="margin: 0;">Tenants should include their landlord or property owner's name and phone number where
+                available.</p>
+            <p style="margin: 0;">An Estate Administrator (Super Admin or Estate Chairman) verifies every registration
+                before member-only estate notices, dues, and committee features are unlocked.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">2. Online Payment Service &amp; Fees</h2>
+        </div>
+        <div style="display: grid; gap: 10px; font-size: 14px; color: var(--ink-secondary);">
+            <p style="margin: 0;"><strong>Payment Gateway:</strong> Paystack (Nigeria) — supports debit/credit cards,
+                bank transfers, and USSD channels.</p>
+            <p style="margin: 0;"><strong>Transaction Fee Schedule:</strong> {{
+                portal_settings.payment_fee_note|default:"1.5% + ₦100 per transaction. The ₦100 flat fee is waived for
+                charges under ₦2,500, and the total fee is capped at ₦2,000." }}</p>
+            <p style="margin: 0;"><strong>Financial Approval Governance:</strong> {{
+                portal_settings.financial_approval_authority|default:"Estate Chairman / Super Admin final authorization
+                after Financial Officer review." }}</p>
+            <p style="margin: 0;"><strong>Card Privacy Guarantee:</strong> The portal never collects or stores card
+                numbers, CVVs, PINs, or expiry dates. Official QR receipts are issued immediately on payment
+                confirmation.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">3. Gatehouse Access &amp; Visitor Verification</h2>
+        </div>
+        <div style="display: grid; gap: 10px; font-size: 14px; color: var(--ink-secondary);">
+            <p style="margin: 0;">Visitors arriving at the main Keffi gatehouse provide the host resident's name and
+                house number for gate log verification.</p>
+            <p style="margin: 0;">Gatehouse security personnel can confirm verified residents, landlords, and tenants
+                directly via the Resident Gate Lookup console.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">4. Standing Estate Committees ({{ committees.count }})</h2>
+        </div>
+        <div class="compact-list" style="font-size: 13.5px;">
+            {% for c in committees %}
+            <div class="compact-item">
+                <div>
+                    <a href="{% url 'portal:committee_detail' c.slug %}"><strong>{{ c.name }}</strong></a>
+                    <div style="color: var(--ink-muted);">{{ c.mandate|truncatewords:14 }}</div>
+                </div>
+                <span style="font-size: 12.5px; color: var(--ink-secondary); white-space: nowrap;">
+                    {% if c.head %}{{ c.head.full_name }}{% else %}Unassigned{% endif %}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

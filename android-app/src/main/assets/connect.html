@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Connect · El-Kabir Estate</title>
+<style>
+    :root {
+        --green: #144D32;
+        --green-dark: #0D3623;
+        --gold: #B8862D;
+        --milk: #F7F4EC;
+        --card: #FFFFFF;
+        --ink: #17231C;
+        --muted: #5C6B61;
+        --border: #E2DDD0;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--milk);
+        color: var(--ink);
+        padding: 24px 18px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .wrap {
+        width: 100%;
+        max-width: 440px;
+        margin: 0 auto;
+    }
+    .hero {
+        background: linear-gradient(145deg, var(--green), var(--green-dark));
+        color: #fff;
+        border-radius: 20px;
+        padding: 22px 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 12px 28px rgba(13, 54, 35, 0.22);
+    }
+    .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .crest {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 16px;
+        color: #F4DE9D;
+    }
+    .brand-title {
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+    .brand-sub {
+        font-size: 12.5px;
+        opacity: 0.85;
+    }
+    .hero p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.5;
+        opacity: 0.92;
+    }
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 8px 24px rgba(18, 34, 24, 0.06);
+    }
+    .alert {
+        background: #FEF3E2;
+        border: 1px solid #F0D29C;
+        color: #7A4B0C;
+        border-radius: 12px;
+        padding: 11px 13px;
+        font-size: 13px;
+        line-height: 1.45;
+        margin-bottom: 14px;
+        display: none;
+    }
+    .alert.show { display: block; }
+    label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 6px;
+    }
+    input[type="url"] {
+        width: 100%;
+        height: 46px;
+        padding: 0 13px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        background: #FCFBF8;
+        font-size: 14.5px;
+        color: var(--ink);
+        outline: none;
+    }
+    input[type="url"]:focus {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px rgba(20, 77, 50, 0.14);
+    }
+    .help {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 6px;
+        line-height: 1.45;
+    }
+    .btn {
+        margin-top: 14px;
+        width: 100%;
+        height: 46px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--green);
+        color: #fff;
+        font-size: 14.5px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .btn:active { opacity: 0.9; }
+    .presets-title {
+        margin: 16px 0 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+    .presets {
+        display: grid;
+        gap: 8px;
+    }
+    .preset-btn {
+        width: 100%;
+        text-align: left;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--milk);
+        color: var(--ink);
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .preset-btn strong { display: block; font-size: 13px; }
+    .preset-btn span { font-size: 11.5px; color: var(--muted); font-family: monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="hero">
+        <div class="brand-row">
+            <div class="crest">EK</div>
+            <div>
+                <div class="brand-title">El-Kabir Estate</div>
+                <div class="brand-sub">Police Housing Estate · Keffi</div>
+            </div>
+        </div>
+        <p>Connect your Android app to your El-Kabir Estate portal server to generate gate passes, pay dues, and receive estate alerts.</p>
+    </div>
+
+    <div class="card">
+        <div class="alert" id="connAlert">
+            Could not reach that server address. Confirm your phone and estate server are online, or update the Estate Portal URL below.
+        </div>
+
+        <form id="connectForm">
+            <label for="serverInput">Estate Portal URL</label>
+            <input id="serverInput" type="url" placeholder="https://portal.elkabirestate.org or http://192.168.1.50:8000" required autocomplete="url">
+            <div class="help">Tip: Copy the Portal Address shown inside the web portal's <strong>Mobile App</strong> section when logged in.</div>
+            <button type="submit" class="btn">Connect to Portal</button>
+        </form>
+
+        <div class="presets-title">Quick Development Presets</div>
+        <div class="presets">
+            <button type="button" class="preset-btn" data-url="http://10.0.2.2:8000">
+                <strong>Android Studio Emulator</strong>
+                <span>http://10.0.2.2:8000</span>
+            </button>
+            <button type="button" class="preset-btn" data-url="http://127.0.0.1:8000">
+                <strong>USB Device (adb reverse tcp:8000 tcp:8000)</strong>
+                <span>http://127.0.0.1:8000</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const input = document.getElementById('serverInput');
+    const alertBox = document.getElementById('connAlert');
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('error') === '1') {
+        alertBox.classList.add('show');
+    }
+
+    if (window.ElKabirAndroid && typeof window.ElKabirAndroid.getServerUrl === 'function') {
+        const saved = window.ElKabirAndroid.getServerUrl();
+        if (saved) input.value = saved;
+    }
+
+    function connectTo(rawUrl) {
+        const cleaned = (rawUrl || '').trim();
+        if (!cleaned) return;
+        if (window.ElKabirAndroid && typeof window.ElKabirAndroid.setServerUrl === 'function') {
+            window.ElKabirAndroid.setServerUrl(cleaned);
+        } else {
+            window.location.href = cleaned.replace(/\/+$/, '') + '/app/';
+        }
+    }
+
+    document.getElementById('connectForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        connectTo(input.value);
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            input.value = btn.dataset.url;
+            connectTo(btn.dataset.url);
+        });
+    });
+})();
+</script>
+</body>
+</html>

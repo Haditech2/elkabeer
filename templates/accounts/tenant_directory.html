@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Estate Tenants Directory · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Tenants Directory</h1>
+        <p>Verified tenants residing in El-Kabir Police Housing Estate, including co-tenants on your property.</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="{% url 'portal:dashboard' %}" class="btn btn-secondary btn-sm">Back to overview</a>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-sm">My Residence</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Verified Estate Tenants</div>
+        <div class="stat-value">{{ total_tenants }}</div>
+        <div class="stat-sub">Approved tenant residents</div>
+    </div>
+    {% if request.user.property_relationship == 'tenant' or request.user.is_landlord_or_owner %}
+    <div class="stat-card">
+        <div class="stat-label">{% if request.user.property_relationship == 'tenant' %}Co-Tenants (Same House / Landlord){% else %}Tenants on Your Property{% endif %}</div>
+        <div class="stat-value">{{ co_tenants_count }}</div>
+        <div class="stat-sub"><a href="?scope=mine">Filter to my property</a></div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <form method="get" class="filter-bar">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search tenant name, street, house, room, landlord..." class="form-input" style="min-width: 240px;">
+        <select name="street" class="form-select">
+            <option value="">All streets</option>
+            {% for s in streets %}
+                <option value="{{ s }}" {% if street_filter|lower == s|lower %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+        {% if request.user.property_relationship == 'tenant' or request.user.is_landlord_or_owner %}
+        <select name="scope" class="form-select">
+            <option value="" {% if not scope %}selected{% endif %}>All Estate Tenants</option>
+            <option value="mine" {% if scope == 'mine' %}selected{% endif %}>{% if request.user.property_relationship == 'tenant' %}My Property / Landlord Only{% else %}My Tenants Only{% endif %}</option>
+        </select>
+        {% endif %}
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'accounts:tenant_directory' %}" class="btn btn-secondary btn-sm">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tenant</th>
+                    <th>Residence &amp; Room</th>
+                    <th>Landlord / Property Owner</th>
+                    <th>Contact</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tenants %}
+                    <tr>
+                        <td>
+                            <div class="member-name-cell">
+                                <span class="member-avatar-sm" aria-hidden="true">{% if t.profile_photo %}<img src="{{ t.profile_photo.url }}" alt="{{ t.full_name }}" class="avatar-img">{% else %}{{ t.full_name|slice:":1"|upper }}{% endif %}</span>
+                                <div>
+                                    <strong>{{ t.full_name }}</strong>
+                                    {% if t.pk == request.user.pk %}
+                                        <span class="badge badge-estate" style="margin-left: 4px;">You</span>
+                                    {% elif t.pk in co_tenant_ids %}
+                                        <span class="badge badge-green" style="margin-left: 4px;">{% if request.user.property_relationship == 'tenant' %}Co-Tenant{% else %}Your Tenant{% endif %}</span>
+                                    {% endif %}
+                                    {% if t.household_size %}
+                                        <div style="font-size: 12px; color: var(--ink-muted);">Household size: {{ t.household_size }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <strong>{{ t.residence_label }}</strong>
+                            {% if t.assigned_room %}
+                                <div style="font-size: 12.5px; color: var(--ink-secondary);">Unit: {{ t.assigned_room.room_name }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if t.landlord_name %}
+                                {{ t.landlord_name }}
+                            {% elif t.landlord_user %}
+                                {{ t.landlord_user.full_name }}
+                            {% else %}
+                                <span style="color: var(--ink-muted);">Not recorded</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="mono">{{ t.phone_number }}</span>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--ink-muted); padding: 26px;">
+                            No verified tenants match your filter.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

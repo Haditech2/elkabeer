@@ -1,0 +1,439 @@
+{% extends 'base_auth.html' %}
+{% block title %}Create Account · El-Kabir Police Housing Estate{% endblock %}
+{% block auth_mode %}register{% endblock %}
+{% block auth_shell_class %}is-register-shell{% endblock %}
+{% block auth_card_class %}is-register{% endblock %}
+{% block auth_eyebrow %}New Member Onboarding{% endblock %}
+{% block auth_headline %}Join the El-Kabir Estate portal in minutes.{% endblock %}
+{% block auth_copy %}Tenants simply pick their landlord and an available room. Homeowners and landlords enter their house address directly.{% endblock %}
+
+{% block auth_switcher %}
+<div class="auth-mode-tabs" role="tablist" aria-label="Account access">
+    <a href="{% url 'accounts:login' %}" class="auth-mode-tab">Sign in</a>
+    <a href="{% url 'accounts:register' %}" class="auth-mode-tab is-active" aria-current="page">Create account</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="auth-header">
+    <h2 class="auth-heading">Create your account</h2>
+    <p class="auth-sub">Select who you are, complete your residence details, and set a password.</p>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate class="auth-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+    {% elif form.errors %}
+        <div class="alert alert-danger">Please check the highlighted fields below and try again.</div>
+    {% endif %}
+
+    <section class="auth-section">
+        <div class="auth-section-head">
+            <span class="auth-section-num">1</span>
+            <span>Residence Role &amp; Location</span>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" for="{{ form.property_relationship.id_for_label }}">{{ form.property_relationship.label }} *</label>
+            <div class="auth-role-grid" id="roleCardsGrid" role="radiogroup" aria-label="Property relationship">
+                <button type="button" class="auth-role-card" data-role="tenant">
+                    <strong>Tenant</strong>
+                    <span>Select landlord &amp; room</span>
+                </button>
+                <button type="button" class="auth-role-card" data-role="resident_owner">
+                    <strong>Homeowner</strong>
+                    <span>Lives in the estate</span>
+                </button>
+                <button type="button" class="auth-role-card" data-role="non_resident_landlord">
+                    <strong>Landlord</strong>
+                    <span>Lives outside estate</span>
+                </button>
+            </div>
+            <div class="sr-only-select">{{ form.property_relationship }}</div>
+            {% if form.property_relationship.errors %}<div class="form-error">{{ form.property_relationship.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="auth-subpanel" id="tenantLandlordBox" style="display: none;">
+            <div class="auth-subpanel-title">Select Your Landlord &amp; Available Room</div>
+            <div class="form-group">
+                <label class="form-label" for="landlordPickerBtn">{{ form.landlord_user.label }} *</label>
+                <div style="display: none;">{{ form.landlord_user }}</div>
+                <div class="scrollable-picker" id="landlordPickerWrap">
+                    <button type="button" class="scrollable-picker-btn" id="landlordPickerBtn" aria-expanded="false" aria-controls="landlordPickerPanel">
+                        <span id="landlordPickerLabel">-- Select your landlord --</span>
+                        <svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="scrollable-picker-panel" id="landlordPickerPanel">
+                        <div class="scrollable-picker-search">
+                            <input type="search" id="landlordPickerSearch" placeholder="Search landlord name, street, or house...">
+                        </div>
+                        <div class="scrollable-picker-list" id="landlordPickerList" role="listbox">
+                            <button type="button" class="scrollable-picker-item is-selected" data-value="">-- Select your landlord --</button>
+                            {% for ll in verified_landlords %}
+                                <button type="button" class="scrollable-picker-item" data-value="{{ ll.pk }}" data-rooms-count="{{ ll.available_rooms_count }}">
+                                    {{ ll.full_name }} — {{ ll.residence_label }} ({{ ll.available_rooms_count }} room{{ ll.available_rooms_count|pluralize }} available)
+                                </button>
+                            {% empty %}
+                                <div style="padding: 10px 12px; font-size: 13px; color: var(--ink-muted);">No verified landlords registered yet.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% if form.landlord_user.errors %}<div class="form-error">{{ form.landlord_user.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.assigned_room.id_for_label }}">{{ form.assigned_room.label }} *</label>
+                <div id="roomPickerSkeleton" class="room-picker-skeleton" style="display: none;" aria-hidden="true">
+                    <div class="portal-skeleton-between">
+                        <span class="portal-skeleton-line w-60"></span>
+                        <span class="portal-skeleton-pill" style="height: 20px; width: 64px;"></span>
+                    </div>
+                    <span class="portal-skeleton-line w-80"></span>
+                </div>
+                {{ form.assigned_room }}
+                <div class="form-help" id="roomAvailabilityHint">Choose your landlord above to see available rooms or units.</div>
+                {% if form.assigned_room.errors %}<div class="form-error">{{ form.assigned_room.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div id="selectedResidenceBadge" class="auth-unit-pill" style="display: none;"></div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="{{ form.household_size.id_for_label }}">{{ form.household_size.label }}</label>
+                {{ form.household_size }}
+                <div class="form-help">Total number of people residing in this unit (including yourself).</div>
+                {% if form.household_size.errors %}<div class="form-error">{{ form.household_size.errors|join:", " }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="auth-subpanel" id="ownerAddressBox">
+            <div class="auth-subpanel-title">Estate Property Address</div>
+            <div class="form-grid">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="{{ form.street_name.id_for_label }}">{{ form.street_name.label }} *</label>
+                    {{ form.street_name }}
+                    <datalist id="estateStreetList">
+                        {% for s in streets %}
+                            <option value="{{ s }}">
+                        {% endfor %}
+                    </datalist>
+                    {% if form.street_name.errors %}<div class="form-error">{{ form.street_name.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="{{ form.house_number.id_for_label }}">{{ form.house_number.label }} *</label>
+                    {{ form.house_number }}
+                    {% if form.house_number.errors %}<div class="form-error">{{ form.house_number.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="auth-section">
+        <div class="auth-section-head">
+            <span class="auth-section-num">2</span>
+            <span>Personal Details</span>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }} *</label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<div class="form-error">{{ form.full_name.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label" for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }} *</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% if form.email.errors %}<div class="form-error">{{ form.email.errors|join:", " }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="{{ form.profile_photo.id_for_label }}">{{ form.profile_photo.label }}</label>
+            {{ form.profile_photo }}
+            <div class="form-help">Optional headshot (JPG, PNG, or WebP, max 5 MB).</div>
+            {% if form.profile_photo.errors %}<div class="form-error">{{ form.profile_photo.errors|join:", " }}</div>{% endif %}
+        </div>
+    </section>
+
+    <section class="auth-section">
+        <div class="auth-section-head">
+            <span class="auth-section-num">3</span>
+            <span>Account Security</span>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }} *</label>
+                <div class="auth-input-wrap has-trailing no-lead">
+                    {{ form.password }}
+                    <button type="button" class="auth-eye-btn" id="toggleRegPwd" aria-label="Show password">Show</button>
+                </div>
+                {% if form.password.errors %}<div class="form-error">{{ form.password.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="{{ form.confirm_password.id_for_label }}">{{ form.confirm_password.label }} *</label>
+                {{ form.confirm_password }}
+                <div class="form-help" id="pwdMatchHint"></div>
+                {% if form.confirm_password.errors %}<div class="form-error">{{ form.confirm_password.errors|join:", " }}</div>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <button type="submit" class="btn-auth-primary">Create account</button>
+</form>
+
+<div class="auth-footer-switch">
+    <span>Already registered?</span>
+    <a href="{% url 'accounts:login' %}">Sign in</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const roomsByLandlord = {{ rooms_by_landlord_json|safe }};
+    const relSelect = document.getElementById('id_property_relationship');
+    const roleCards = document.querySelectorAll('.auth-role-card');
+    const tenantBox = document.getElementById('tenantLandlordBox');
+    const ownerAddressBox = document.getElementById('ownerAddressBox');
+    const landlordSelect = document.getElementById('id_landlord_user');
+    const roomSelect = document.getElementById('id_assigned_room');
+    const roomSkeleton = document.getElementById('roomPickerSkeleton');
+    const landlordRoomsApiUrl = "{% url 'accounts:landlord_rooms_api' %}";
+    let roomFetchSeq = 0;
+    const roomHint = document.getElementById('roomAvailabilityHint');
+    const residenceBadge = document.getElementById('selectedResidenceBadge');
+
+    const pickerWrap = document.getElementById('landlordPickerWrap');
+    const pickerBtn = document.getElementById('landlordPickerBtn');
+    const pickerLabel = document.getElementById('landlordPickerLabel');
+    const pickerPanel = document.getElementById('landlordPickerPanel');
+    const pickerSearch = document.getElementById('landlordPickerSearch');
+    const pickerList = document.getElementById('landlordPickerList');
+
+    const pwdInput = document.getElementById('{{ form.password.id_for_label }}');
+    const confirmInput = document.getElementById('{{ form.confirm_password.id_for_label }}');
+    const toggleBtn = document.getElementById('toggleRegPwd');
+    const matchHint = document.getElementById('pwdMatchHint');
+
+    function populateRooms(landlordId, preferredRoomId) {
+        if (!roomSelect) return;
+        const previousVal = preferredRoomId || roomSelect.value || '';
+        roomSelect.innerHTML = '';
+
+        if (!landlordId) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '-- First select a landlord above --';
+            roomSelect.appendChild(opt);
+            if (roomHint) {
+                roomHint.textContent = 'Choose your landlord above to see available rooms or units.';
+                roomHint.style.color = '';
+            }
+            updateResidenceBadge();
+            return;
+        }
+
+        const rooms = roomsByLandlord[String(landlordId)] || [];
+        if (rooms.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '-- No available rooms for this landlord --';
+            roomSelect.appendChild(opt);
+            if (roomHint) {
+                roomHint.textContent = 'This landlord currently has no available rooms listed. Ask your landlord to add an available room in their portal profile.';
+                roomHint.style.color = 'var(--danger-ink)';
+            }
+            updateResidenceBadge();
+            return;
+        }
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Select an available room --';
+        roomSelect.appendChild(placeholder);
+
+        rooms.forEach(function (r) {
+            const opt = document.createElement('option');
+            opt.value = String(r.id);
+            opt.textContent = r.label;
+            if (previousVal && String(previousVal) === String(r.id)) {
+                opt.selected = true;
+            }
+            roomSelect.appendChild(opt);
+        });
+
+        if (roomHint) {
+            roomHint.textContent = rooms.length + ' available room' + (rooms.length === 1 ? '' : 's') + ' found for this landlord.';
+            roomHint.style.color = 'var(--success-ink)';
+        }
+        updateResidenceBadge();
+    }
+
+    function updateResidenceBadge() {
+        if (!residenceBadge || !roomSelect) return;
+        const opt = roomSelect.options[roomSelect.selectedIndex];
+        if (opt && opt.value) {
+            residenceBadge.textContent = 'Selected Unit: ' + opt.textContent;
+            residenceBadge.style.display = 'block';
+        } else {
+            residenceBadge.style.display = 'none';
+            residenceBadge.textContent = '';
+        }
+    }
+
+    function syncTenantBox() {
+        if (!relSelect) return;
+        const val = relSelect.value;
+        const isTenant = val === 'tenant';
+        if (tenantBox) tenantBox.style.display = isTenant ? 'block' : 'none';
+        if (ownerAddressBox) ownerAddressBox.style.display = isTenant ? 'none' : 'block';
+        roleCards.forEach(function (card) {
+            card.classList.toggle('is-selected', card.dataset.role === val);
+        });
+    }
+
+    roleCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+            if (!relSelect) return;
+            relSelect.value = card.dataset.role;
+            syncTenantBox();
+        });
+    });
+
+    if (relSelect) {
+        relSelect.addEventListener('change', syncTenantBox);
+        syncTenantBox();
+    }
+
+    if (landlordSelect) {
+        const initialRoom = roomSelect ? roomSelect.value : '';
+        populateRooms(landlordSelect.value, initialRoom);
+        if (landlordSelect.value && pickerList && pickerLabel) {
+            const activeItem = pickerList.querySelector('[data-value="' + landlordSelect.value + '"]');
+            if (activeItem) {
+                pickerList.querySelectorAll('.scrollable-picker-item').forEach(function (it) { it.classList.remove('is-selected'); });
+                activeItem.classList.add('is-selected');
+                pickerLabel.textContent = activeItem.textContent.trim();
+            }
+        }
+        landlordSelect.addEventListener('change', function () {
+            loadRoomsWithSkeleton(landlordSelect.value, '');
+        });
+    }
+
+    function setRoomSkeletonVisible(show) {
+        if (roomSkeleton) roomSkeleton.style.display = show ? 'grid' : 'none';
+        if (roomSelect) roomSelect.style.display = show ? 'none' : '';
+    }
+
+    async function loadRoomsWithSkeleton(landlordId, preferredRoomId) {
+        if (!landlordId) {
+            setRoomSkeletonVisible(false);
+            populateRooms('', '');
+            return;
+        }
+        const seq = ++roomFetchSeq;
+        setRoomSkeletonVisible(true);
+        if (roomHint) {
+            roomHint.textContent = 'Checking available rooms for selected landlord...';
+            roomHint.style.color = '';
+        }
+        try {
+            const resp = await fetch(landlordRoomsApiUrl + '?landlord_id=' + encodeURIComponent(landlordId), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            });
+            if (seq !== roomFetchSeq) return;
+            if (resp.ok) {
+                const payload = await resp.json();
+                if (payload && payload.ok && Array.isArray(payload.rooms)) {
+                    roomsByLandlord[String(landlordId)] = payload.rooms;
+                }
+            }
+        } catch (err) {
+            // Fall back cleanly to server-embedded roomsByLandlord map
+        }
+        if (seq !== roomFetchSeq) return;
+        setRoomSkeletonVisible(false);
+        populateRooms(landlordId, preferredRoomId);
+    }
+
+    if (roomSelect) {
+        roomSelect.addEventListener('change', updateResidenceBadge);
+    }
+
+    if (pickerWrap && pickerBtn && pickerPanel && pickerList) {
+        pickerBtn.addEventListener('click', function () {
+            const open = pickerPanel.classList.toggle('open');
+            pickerBtn.setAttribute('aria-expanded', String(open));
+            if (open && pickerSearch) {
+                pickerSearch.value = '';
+                pickerList.querySelectorAll('.scrollable-picker-item').forEach(function (it) { it.style.display = 'block'; });
+                pickerSearch.focus();
+            }
+        });
+        if (pickerSearch) {
+            pickerSearch.addEventListener('input', function () {
+                const q = pickerSearch.value.trim().toLowerCase();
+                pickerList.querySelectorAll('.scrollable-picker-item').forEach(function (it) {
+                    const txt = it.textContent.toLowerCase();
+                    it.style.display = (!q || txt.includes(q)) ? 'block' : 'none';
+                });
+            });
+        }
+        pickerList.addEventListener('click', function (e) {
+            const item = e.target.closest('.scrollable-picker-item');
+            if (!item) return;
+            pickerList.querySelectorAll('.scrollable-picker-item').forEach(function (it) { it.classList.remove('is-selected'); });
+            item.classList.add('is-selected');
+            if (pickerLabel) pickerLabel.textContent = item.textContent.trim();
+            if (landlordSelect) {
+                landlordSelect.value = item.dataset.value || '';
+                loadRoomsWithSkeleton(landlordSelect.value, '');
+            }
+            pickerPanel.classList.remove('open');
+            pickerBtn.setAttribute('aria-expanded', 'false');
+        });
+        document.addEventListener('click', function (e) {
+            if (!pickerWrap.contains(e.target)) {
+                pickerPanel.classList.remove('open');
+                pickerBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    if (toggleBtn && pwdInput && confirmInput) {
+        toggleBtn.addEventListener('click', function () {
+            const isHidden = pwdInput.type === 'password';
+            pwdInput.type = isHidden ? 'text' : 'password';
+            confirmInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
+        });
+    }
+
+    function checkMatch() {
+        if (!pwdInput || !confirmInput || !matchHint) return;
+        if (!confirmInput.value) { matchHint.textContent = ''; return; }
+        if (pwdInput.value === confirmInput.value) {
+            matchHint.textContent = 'Passwords match';
+            matchHint.style.color = 'var(--success-ink)';
+        } else {
+            matchHint.textContent = 'Passwords do not match yet';
+            matchHint.style.color = 'var(--danger-ink)';
+        }
+    }
+    if (pwdInput && confirmInput) {
+        pwdInput.addEventListener('input', checkMatch);
+        confirmInput.addEventListener('input', checkMatch);
+    }
+})();
+</script>
+{% endblock %}

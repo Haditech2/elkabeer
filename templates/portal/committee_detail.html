@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ committee.name }} Committee · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'portal:committees' %}">Committees</a>
+            <span>/</span>
+            <span>{{ committee.name }}</span>
+        </nav>
+        <h1>{{ committee.name }} Committee</h1>
+        <p>
+            Head: {% if committee.head %}{{ committee.head.full_name }} ({{ committee.head.phone_number }}){% else %}Unassigned{% endif %}
+        </p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'portal:committees' %}" class="btn btn-secondary">All Committees</a>
+        {% if can_edit %}
+            <a href="{% url 'portal:committee_edit' committee.slug %}" class="btn btn-primary">Update Committee Info</a>
+            <a href="{% url 'portal:funding_create' %}" class="btn btn-accent">Request Funding</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-sidebar">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Mandate &amp; Operations</h2>
+                <span style="font-size: 12px; color: var(--ink-muted);">Updated {{ committee.updated_at|date:"d M Y" }}</span>
+            </div>
+            <p style="margin: 0 0 14px; color: var(--ink-primary); white-space: pre-line;">{{ committee.mandate }}</p>
+            {% if committee.status_update %}
+                <div style="background: var(--brand-primary-soft); border-radius: var(--r-md); padding: 14px; margin-top: 12px;">
+                    <div style="font-size: 13px; font-weight: 600; color: var(--brand-primary); margin-bottom: 4px;">Latest committee update</div>
+                    <div style="font-size: 14.5px; white-space: pre-line;">{{ committee.status_update }}</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">{% if can_edit or request.user.can_review_finances %}Committee Funding Requests{% else %}Approved Budgets &amp; Spending{% endif %}</h2>
+                <a href="{% url 'portal:funding_list' %}?committee={{ committee.pk }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            {% if funding_requests %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Title</th>
+                                <th>Budget / Spent</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fr in funding_requests %}
+                                <tr>
+                                    <td class="mono">{{ fr.request_code }}</td>
+                                    <td><strong>{{ fr.title }}</strong></td>
+                                    <td class="tabular">
+                                        {% if fr.amount_approved %}
+                                            <strong>₦{{ fr.amount_approved|floatformat:2|intcomma }}</strong>
+                                            <div style="font-size: 12px; color: var(--ink-muted);">Spent: ₦{{ fr.total_spent|floatformat:2|intcomma }}</div>
+                                        {% else %}
+                                            ₦{{ fr.amount_requested|floatformat:2|intcomma }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if fr.status == 'approved' or fr.status == 'completed' or fr.status == 'closed' %}<span class="badge badge-green">{{ fr.get_status_display }}</span>
+                                        {% elif fr.status == 'spending_in_progress' %}<span class="badge badge-gold">Spending in Progress</span>
+                                        {% elif fr.status == 'rejected' %}<span class="badge badge-red">Rejected</span>
+                                        {% elif fr.status == 'returned' %}<span class="badge badge-amber">Returned</span>
+                                        {% elif fr.status == 'forwarded' or fr.status == 'financial_review' %}<span class="badge badge-blue">{{ fr.get_status_display }}</span>
+                                        {% else %}<span class="badge badge-neutral">{{ fr.get_status_display }}</span>{% endif %}
+                                    </td>
+                                    <td><a href="{% url 'portal:funding_detail' fr.pk %}" class="btn btn-secondary btn-sm">Open</a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="color: var(--ink-muted); margin: 0;">No funding requests recorded for this committee yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">What Money Was Used On (Expenditures)</h2>
+            </div>
+            {% if spending_updates %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Expenditure Item</th>
+                                <th>Vendor / Receipt</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sp in spending_updates %}
+                                <tr>
+                                    <td>{{ sp.spent_date|date:"d M Y" }}</td>
+                                    <td>
+                                        <strong>{{ sp.title }}</strong>
+                                        <div style="font-size: 12.5px; color: var(--ink-secondary);">{{ sp.notes }}</div>
+                                        <div style="font-size: 12px; color: var(--ink-muted);">Project: <a href="{% url 'portal:funding_detail' sp.funding_request.pk %}">{{ sp.funding_request.title }}</a></div>
+                                    </td>
+                                    <td>
+                                        {{ sp.vendor_or_payee|default:"—" }}
+                                        {% if sp.receipt_reference %}<div class="mono">{{ sp.receipt_reference }}</div>{% endif %}
+                                        {% if sp.supporting_document %}<div><a href="{{ sp.supporting_document.url }}" target="_blank" style="font-size: 12px;">Receipt</a></div>{% endif %}
+                                    </td>
+                                    <td class="tabular"><strong>₦{{ sp.amount_spent|floatformat:2|intcomma }}</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="color: var(--ink-muted); margin: 0;">No spending records posted for this committee yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Schedule, Members &amp; Contact</h2>
+            </div>
+            <div style="display: grid; gap: 10px; font-size: 14px;">
+                <div>
+                    <strong>Committee Head:</strong><br>
+                    {% if committee.head %}
+                        {{ committee.head.full_name }}<br>
+                        <span class="mono">{{ committee.head.phone_number }}</span>
+                    {% else %}
+                        Unassigned
+                    {% endif %}
+                </div>
+                <div>
+                    <strong>Committee Members:</strong><br>
+                    {% if committee.members.all %}
+                        <ul style="margin: 4px 0 0; padding-left: 18px; color: var(--ink-secondary); font-size: 13.5px;">
+                            {% for cm in committee.members.all %}
+                                <li>{{ cm.full_name }} <span class="mono" style="font-size: 12px; color: var(--ink-muted);">({{ cm.residence_label }})</span></li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <span style="color: var(--ink-muted); font-size: 13.5px;">No additional members listed yet.</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <strong>Meeting Schedule:</strong><br>
+                    {{ committee.meeting_schedule|default:"To be announced" }}
+                </div>
+                <div>
+                    <strong>Desk / Contact Info:</strong><br>
+                    {{ committee.contact_info|default:"Via Estate Secretariat" }}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">{% if can_edit %}Recent Enquiries to {{ committee.name }}{% else %}My Enquiries to {{ committee.name }}{% endif %}</h2>
+                <a href="{% url 'portal:enquiries' %}" class="btn btn-secondary btn-sm">Submit</a>
+            </div>
+            {% if enquiries %}
+                <div style="display: grid; gap: 10px;">
+                    {% for eq in enquiries %}
+                        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; font-size: 13.5px;">
+                            <div style="display: flex; justify-content: space-between; gap: 8px;">
+                                <strong>{{ eq.subject }}</strong>
+                                <span class="badge badge-neutral">{{ eq.get_status_display }}</span>
+                            </div>
+                            <div style="font-size: 12px; color: var(--ink-muted);">{{ eq.member.full_name }} · {{ eq.created_at|date:"d M Y" }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: var(--ink-muted); margin: 0;">No resident enquiries directed here yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

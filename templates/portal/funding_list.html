@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Committee Funding Requests · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{% if show_review_queue_stats %}Committee Funding Requests &amp; Spending{% else %}Approved Committee Budgets &amp; Spending{% endif %}</h1>
+        <p>{% if show_review_queue_stats %}Submit committee funding proposals, track financial officer reviews, approvals, and expenditure updates.{% else %}View approved committee budgets and spending updates for estate transparency.{% endif %}</p>
+    </div>
+    {% if can_submit %}
+        <a href="{% url 'portal:funding_create' %}" class="btn btn-primary">New Funding Request</a>
+    {% endif %}
+</div>
+
+{% if show_review_queue_stats %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Submitted / Pending</div>
+        <div class="stat-value">{{ summary.submitted }}</div>
+        <div class="stat-sub">Awaiting initial review</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Forwarded for Comment</div>
+        <div class="stat-value">{{ summary.forwarded }}</div>
+        <div class="stat-sub">With financial officers</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Returned for Correction</div>
+        <div class="stat-value">{{ summary.returned }}</div>
+        <div class="stat-sub">Awaiting committee revision</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Approved Funding Total</div>
+        <div class="stat-value">₦{{ summary.approved_total|floatformat:2|intcomma }}</div>
+        <div class="stat-sub">Authorized committee budgets</div>
+    </div>
+</div>
+{% else %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Approved Projects</div>
+        <div class="stat-value">{{ summary.approved_count }}</div>
+        <div class="stat-sub">Authorized committee disbursements</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Approved Funding Total</div>
+        <div class="stat-value">₦{{ summary.approved_total|floatformat:2|intcomma }}</div>
+        <div class="stat-sub">Published estate committee budgets</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Utilized / Spent</div>
+        <div class="stat-value">₦{{ summary.approved_spent_total|floatformat:2|intcomma }}</div>
+        <div class="stat-sub">Reported spending across committees</div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <form method="get" class="filter-bar">
+        {% if show_review_queue_stats %}
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for val, label in FundingModel.Status.choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <select name="committee" class="form-select">
+            <option value="">All Committees</option>
+            {% for c in committees %}
+                <option value="{{ c.pk }}" {% if committee_filter == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary btn-sm">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Committee</th>
+                    <th>Proposal Title</th>
+                    <th>Requested</th>
+                    <th>Approved / Spent</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fr in requests %}
+                    <tr>
+                        <td class="mono">{{ fr.request_code }}</td>
+                        <td><strong>{{ fr.committee.name }}</strong></td>
+                        <td>
+                            <strong>{{ fr.title }}</strong>
+                            <div style="font-size: 12px; color: var(--ink-muted);">
+                                By {{ fr.requested_by.full_name }} · {{ fr.created_at|date:"d M Y" }}
+                            </div>
+                        </td>
+                        <td class="tabular">₦{{ fr.amount_requested|floatformat:2|intcomma }}</td>
+                        <td class="tabular">
+                            {% if fr.status == 'approved' or fr.status == 'spending_in_progress' or fr.status == 'completed' or fr.status == 'closed' %}
+                                <strong>₦{{ fr.amount_approved|default:fr.amount_requested|floatformat:2|intcomma }}</strong>
+                                <div style="font-size: 12px; color: var(--ink-muted);">Spent: ₦{{ fr.total_spent|floatformat:2|intcomma }}</div>
+                            {% else %}
+                                <span style="color: var(--ink-muted);">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if fr.status == 'approved' or fr.status == 'completed' or fr.status == 'closed' %}
+                                <span class="badge badge-green">{{ fr.get_status_display }}</span>
+                            {% elif fr.status == 'spending_in_progress' %}
+                                <span class="badge badge-gold">Spending in Progress</span>
+                            {% elif fr.status == 'rejected' %}
+                                <span class="badge badge-red">Rejected</span>
+                            {% elif fr.status == 'returned' %}
+                                <span class="badge badge-amber">Returned for Correction</span>
+                            {% elif fr.status == 'forwarded' or fr.status == 'financial_review' %}
+                                <span class="badge badge-royal">{{ fr.get_status_display }}{% if fr.assigned_officer %}: {{ fr.assigned_officer.full_name }}{% endif %}</span>
+                            {% elif fr.status == 'awaiting_final' %}
+                                <span class="badge badge-gold">Awaiting Final Approval</span>
+                            {% elif fr.status == 'under_review' %}
+                                <span class="badge badge-blue">Under Admin Review</span>
+                            {% else %}
+                                <span class="badge badge-neutral">{{ fr.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'portal:funding_detail' fr.pk %}" class="btn btn-secondary btn-sm">Open</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--ink-muted); padding: 26px;">
+                            No committee funding requests found for your view.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Itemized Expenditures (What Estate Funds Were Used On)</h2>
+        <span class="badge badge-neutral">{{ recent_spending|length }} record{{ recent_spending|length|pluralize }}</span>
+    </div>
+    {% if recent_spending %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Committee &amp; Project</th>
+                        <th>What Money Was Spent On</th>
+                        <th>Vendor / Ref</th>
+                        <th>Amount Spent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sp in recent_spending %}
+                        <tr>
+                            <td>{{ sp.spent_date|date:"d M Y" }}</td>
+                            <td>
+                                <strong>{{ sp.funding_request.committee.name }}</strong>
+                                <div style="font-size: 12.5px; color: var(--ink-muted);">
+                                    <a href="{% url 'portal:funding_detail' sp.funding_request.pk %}">{{ sp.funding_request.title }}</a>
+                                </div>
+                            </td>
+                            <td>
+                                <strong>{{ sp.title }}</strong>
+                                <div style="font-size: 12.5px; color: var(--ink-secondary);">{{ sp.notes }}</div>
+                            </td>
+                            <td>
+                                {{ sp.vendor_or_payee|default:"—" }}
+                                {% if sp.receipt_reference %}<div class="mono">{{ sp.receipt_reference }}</div>{% endif %}
+                                {% if sp.supporting_document %}<div><a href="{{ sp.supporting_document.url }}" target="_blank" style="font-size: 12px;">View receipt</a></div>{% endif %}
+                            </td>
+                            <td class="tabular"><strong>₦{{ sp.amount_spent|floatformat:2|intcomma }}</strong></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p style="margin: 0; color: var(--ink-muted);">No committee spending updates have been posted yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

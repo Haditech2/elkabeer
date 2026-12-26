@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fr.request_code }} · {{ fr.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'portal:funding_list' %}">Committee Funding</a>
+            <span>/</span>
+            <span class="mono">{{ fr.request_code }}</span>
+        </nav>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
+            <span class="mono badge badge-estate">{{ fr.request_code }}</span>
+            {% if fr.status == 'approved' or fr.status == 'completed' or fr.status == 'closed' %}
+                <span class="badge badge-green">{{ fr.get_status_display }}</span>
+            {% elif fr.status == 'spending_in_progress' %}
+                <span class="badge badge-gold">Spending in Progress</span>
+            {% elif fr.status == 'rejected' %}
+                <span class="badge badge-red">Rejected</span>
+            {% elif fr.status == 'returned' %}
+                <span class="badge badge-amber">Returned for Correction</span>
+            {% elif fr.status == 'forwarded' or fr.status == 'financial_review' %}
+                <span class="badge badge-royal">{{ fr.get_status_display }}{% if fr.assigned_officer %} · {{ fr.assigned_officer.full_name }}{% endif %}</span>
+            {% elif fr.status == 'awaiting_final' %}
+                <span class="badge badge-gold">Awaiting Final Approval</span>
+            {% elif fr.status == 'under_review' %}
+                <span class="badge badge-blue">Under Administrative Review</span>
+            {% else %}
+                <span class="badge badge-neutral">{{ fr.get_status_display }}</span>
+            {% endif %}
+            <span class="badge badge-neutral">Priority: {{ fr.get_priority_display }}</span>
+            {% if fr.expected_date %}
+                <span style="font-size: 12.5px; color: var(--ink-muted);">Target: {{ fr.expected_date|date:"d M Y" }}</span>
+            {% endif %}
+        </div>
+        <h1>{{ fr.title }}</h1>
+        <p>{{ fr.committee.name }} Committee, submitted by {{ fr.requested_by.full_name }} on {{ fr.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        {% if can_resubmit %}
+            <a href="{% url 'portal:funding_edit' fr.pk %}" class="btn btn-accent">Edit &amp; Resubmit</a>
+        {% endif %}
+        <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary">All Requests</a>
+    </div>
+</div>
+
+<!-- 5-Stage Governance Progress Tracker -->
+<div class="stage-stepper" aria-label="Funding approval stages">
+    <div class="stage-step {% if fr.status == 'draft' %}is-active{% else %}is-done{% endif %}">
+        <span>1. Draft / Submitted</span>
+    </div>
+    <div class="stage-step {% if fr.status == 'under_review' %}is-active{% elif fr.status == 'returned' %}is-warn{% elif fr.status == 'forwarded' or fr.status == 'financial_review' or fr.status == 'awaiting_final' or fr.status == 'approved' or fr.status == 'spending_in_progress' or fr.status == 'completed' or fr.status == 'closed' %}is-done{% endif %}">
+        <span>2. Admin Review</span>
+    </div>
+    <div class="stage-step {% if fr.status == 'forwarded' or fr.status == 'financial_review' %}is-active{% elif fr.status == 'awaiting_final' or fr.status == 'approved' or fr.status == 'spending_in_progress' or fr.status == 'completed' or fr.status == 'closed' %}is-done{% endif %}">
+        <span>3. Financial Officer</span>
+    </div>
+    <div class="stage-step {% if fr.status == 'awaiting_final' %}is-active{% elif fr.status == 'rejected' %}is-danger{% elif fr.status == 'approved' or fr.status == 'spending_in_progress' or fr.status == 'completed' or fr.status == 'closed' %}is-done{% endif %}">
+        <span>4. Final Approval</span>
+    </div>
+    <div class="stage-step {% if fr.status == 'spending_in_progress' %}is-active{% elif fr.status == 'completed' or fr.status == 'closed' %}is-done{% endif %}">
+        <span>5. Spending &amp; Close</span>
+    </div>
+</div>
+
+{% if fr.status == 'returned' and fr.current_comment %}
+    <div class="alert alert-warning">
+        <strong>Returned for Correction:</strong> {{ fr.current_comment }}
+        {% if can_resubmit %}
+            <div style="margin-top: 8px;">
+                <a href="{% url 'portal:funding_edit' fr.pk %}" class="btn btn-accent btn-sm">Open Editor &amp; Resubmit</a>
+            </div>
+        {% endif %}
+    </div>
+{% elif fr.status == 'rejected' and fr.current_comment %}
+    <div class="alert alert-danger">
+        <strong>Rejection Note:</strong> {{ fr.current_comment }}
+    </div>
+{% endif %}
+
+<div class="grid-sidebar">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Request Proposal &amp; Cost Breakdown</h2>
+                <div class="tabular" style="font-size: 1.15rem; font-weight: 800; color: var(--brand-primary);">
+                    ₦{{ fr.amount_requested|floatformat:2|intcomma }}
+                </div>
+            </div>
+            <div style="margin-bottom: 14px;">
+                <div style="font-size: 13px; font-weight: 600; color: var(--ink-muted); margin-bottom: 4px;">Purpose of funding</div>
+                <p style="margin: 0; white-space: pre-line;">{{ fr.purpose }}</p>
+            </div>
+            {% if fr.detailed_justification %}
+                <div style="margin-bottom: 14px;">
+                    <div style="font-size: 13px; font-weight: 600; color: var(--ink-muted); margin-bottom: 4px;">Detailed justification</div>
+                    <p style="margin: 0; white-space: pre-line;">{{ fr.detailed_justification }}</p>
+                </div>
+            {% endif %}
+            {% if fr.breakdown %}
+                <div style="background: var(--bg-canvas); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px;">
+                    <div style="font-size: 13px; font-weight: 600; color: var(--ink-muted); margin-bottom: 4px;">Budget breakdown</div>
+                    <div style="white-space: pre-line; font-size: 14px;">{{ fr.breakdown }}</div>
+                </div>
+            {% endif %}
+            {% if fr.additional_comments %}
+                <div style="margin-bottom: 12px; font-size: 13.5px; color: var(--ink-secondary);">
+                    <strong>Additional comments:</strong> {{ fr.additional_comments }}
+                </div>
+            {% endif %}
+            {% if fr.supporting_document %}
+                <div>
+                    <a href="{{ fr.supporting_document.url }}" target="_blank" class="btn btn-secondary btn-sm">Download Supporting Quotation / Document</a>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if fr.status == 'approved' or fr.status == 'spending_in_progress' or fr.status == 'completed' or fr.status == 'closed' %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Spending Updates &amp; Budget Utilization</h2>
+                    <span class="badge badge-green">Approved: ₦{{ fr.amount_approved|default:fr.amount_requested|floatformat:2|intcomma }}</span>
+                </div>
+
+                {% with approved_budget=fr.amount_approved|default:fr.amount_requested %}
+                    <div style="display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 4px;">
+                        <span><strong>Total Spent:</strong> <span class="tabular">₦{{ fr.total_spent|floatformat:2|intcomma }}</span></span>
+                        <span><strong>Remaining Balance:</strong> <span class="tabular">₦{{ fr.remaining_balance|floatformat:2|intcomma }}</span></span>
+                    </div>
+                    {% widthratio fr.total_spent approved_budget 100 as pct %}
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: {{ pct|default:0 }}%;"></div>
+                    </div>
+                {% endwith %}
+
+                {% if spending_updates %}
+                    <div class="table-wrap" style="margin-top: 14px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Expenditure Item</th>
+                                    <th>Vendor / Ref</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sp in spending_updates %}
+                                    <tr>
+                                        <td>{{ sp.spent_date|date:"d M Y" }}</td>
+                                        <td>
+                                            <strong>{{ sp.title }}</strong>
+                                            <div style="font-size: 12.5px; color: var(--ink-secondary);">{{ sp.notes }}</div>
+                                        </td>
+                                        <td>
+                                            {{ sp.vendor_or_payee|default:"—" }}
+                                            {% if sp.receipt_reference %}<div class="mono">{{ sp.receipt_reference }}</div>{% endif %}
+                                            {% if sp.supporting_document %}<div style="margin-top: 2px;"><a href="{{ sp.supporting_document.url }}" target="_blank" style="font-size: 12px;">View receipt file</a></div>{% endif %}
+                                        </td>
+                                        <td class="tabular"><strong>₦{{ sp.amount_spent|floatformat:2|intcomma }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p style="color: var(--ink-muted); margin-top: 12px;">No spending updates posted yet.</p>
+                {% endif %}
+
+                {% if can_add_spending %}
+                    <hr style="border: none; border-top: 1px solid var(--border-color); margin: 18px 0;">
+                    <h3 style="margin: 0 0 12px; font-size: 0.98rem;">Post New Spending Update</h3>
+                    <form method="post" action="{% url 'portal:spending_add' fr.pk %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">{{ spending_form.title.label }}</label>
+                                {{ spending_form.title }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">{{ spending_form.amount_spent.label }}</label>
+                                {{ spending_form.amount_spent }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">{{ spending_form.vendor_or_payee.label }}</label>
+                                {{ spending_form.vendor_or_payee }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">{{ spending_form.receipt_reference.label }}</label>
+                                {{ spending_form.receipt_reference }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">{{ spending_form.spent_date.label }}</label>
+                                {{ spending_form.spent_date }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">{{ spending_form.supporting_document.label }}</label>
+                                {{ spending_form.supporting_document }}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">{{ spending_form.notes.label }}</label>
+                            {{ spending_form.notes }}
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Record Spending Update</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div>
+        {% if can_review %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Review &amp; Financial Workflow</h2>
+                </div>
+
+                {% if can_final_decide %}
+                    <form method="post" action="{% url 'portal:funding_action' fr.pk %}" style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color);">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label class="form-label" for="approvedAmountInput">Approved Amount (₦)</label>
+                            <input type="number" step="0.01" id="approvedAmountInput" name="amount_approved" value="{{ fr.amount_requested }}" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="finalCommentInput">Approval / Rejection Comment</label>
+                            <textarea id="finalCommentInput" name="comment" rows="2" class="form-textarea" placeholder="Enter approval note or rejection reason..."></textarea>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="submit" name="decision" value="approve" class="btn btn-primary" style="flex: 1;">Final Approval</button>
+                            <button type="submit" name="decision" value="reject" class="btn btn-danger" style="flex: 1;" data-confirm="Reject this funding request? Make sure a clear reason is entered above.">Reject Request</button>
+                        </div>
+                    </form>
+                {% endif %}
+
+                {% if can_close_spending %}
+                    <form method="post" action="{% url 'portal:funding_action' fr.pk %}" style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color);" data-confirm="Finalize this approved funding request's spending lifecycle?">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label class="form-label" for="closeCommentInput">Completion / Closure Note</label>
+                            <textarea id="closeCommentInput" name="comment" rows="2" class="form-textarea" placeholder="Optional spending completion or closeout note..."></textarea>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="submit" name="decision" value="complete" class="btn btn-secondary btn-sm" style="flex: 1;">Mark Completed</button>
+                            <button type="submit" name="decision" value="close" class="btn btn-primary btn-sm" style="flex: 1;">Close Request</button>
+                        </div>
+                    </form>
+                {% endif %}
+
+                <form method="post" action="{% url 'portal:funding_action' fr.pk %}" style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color);">
+                    {% csrf_token %}
+                    {% if request.user.is_estate_admin %}
+                        <div class="form-group">
+                            <label class="form-label" for="forwardOfficerSelect">Forward to Financial Officer for Comment</label>
+                            <select name="forward_to" id="forwardOfficerSelect" class="form-select">
+                                <option value="">-- Select Officer --</option>
+                                {% for off in officer_choices %}
+                                    <option value="{{ off.pk }}">{{ off.full_name }} ({{ off.role_summary }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+                    <div class="form-group">
+                        <label class="form-label" for="forwardCommentInput">Financial Review / Forwarding Comment</label>
+                        <textarea id="forwardCommentInput" name="comment" rows="2" class="form-textarea" placeholder="Add your financial comment, clarification, or forwarding instructions..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        {% if request.user.is_estate_admin %}
+                            <button type="submit" name="decision" value="forward" class="btn btn-secondary btn-sm" style="flex: 1;">Forward for Financial Review</button>
+                        {% endif %}
+                        {% if is_assigned_financial or request.user.can_review_finances %}
+                            <button type="submit" name="decision" value="recommend" class="btn btn-accent btn-sm" style="flex: 1;">Recommend for Final Approval</button>
+                        {% endif %}
+                        <button type="submit" name="decision" value="comment" class="btn btn-primary btn-sm" style="flex: 1;">Add Financial Comment</button>
+                    </div>
+                </form>
+
+                <form method="post" action="{% url 'portal:funding_action' fr.pk %}" data-confirm="Return this funding request to the committee head for correction?">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label class="form-label" for="returnCommentInput">Return for Correction</label>
+                        <textarea id="returnCommentInput" name="comment" rows="2" class="form-textarea" placeholder="Specify what the committee head must correct..."></textarea>
+                    </div>
+                    <button type="submit" name="decision" value="return" class="btn btn-accent btn-block btn-sm">Return for Correction</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Workflow &amp; Comments History</h2>
+            </div>
+            <div class="timeline">
+                {% for log in workflow_logs %}
+                    <div class="timeline-item">
+                        <div style="font-size: 13.5px; font-weight: 700;">
+                            {{ log.get_action_display }}
+                            {% if log.forwarded_to %}→ {{ log.forwarded_to.full_name }}{% endif %}
+                        </div>
+                        <div style="font-size: 12.5px; color: var(--ink-muted); margin-bottom: 3px;">
+                            {% if log.actor %}{{ log.actor.full_name }} ({% firstof log.actor_role log.actor.role_summary %}){% else %}System{% endif %}, {{ log.created_at|date:"d M Y, H:i" }}
+                            {% if log.previous_status and log.new_status and log.previous_status != log.new_status %}
+                                <div class="mono" style="font-size: 11.5px; color: var(--ink-secondary);">{{ log.previous_status }} → {{ log.new_status }}</div>
+                            {% endif %}
+                        </div>
+                        {% if log.comment %}
+                            <div style="font-size: 13.5px; color: var(--ink-secondary);">{{ log.comment }}</div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p style="color: var(--ink-muted); margin: 0;">No workflow logs recorded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

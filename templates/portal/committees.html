@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Estate Committees - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>El-Kabir Estate Committees</h1>
+        <p>Standing estate committees managing security, infrastructure, welfare, health, and governance.</p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary">Committee Spending &amp; Budgets</a>
+        <a href="{% url 'portal:enquiries' %}" class="btn btn-secondary">Contact or report issue</a>
+        {% if request.user.is_estate_admin or request.user.headed_committees.exists %}
+            <a href="{% url 'portal:funding_create' %}" class="btn btn-primary">Request committee funding</a>
+        {% endif %}
+    </div>
+</div>
+
+<div style="margin-bottom: 18px; max-width: 420px;">
+    <input type="search" id="committeeFilterInput" class="form-input" placeholder="Filter committees by name, head, or responsibility..." aria-label="Filter committees">
+</div>
+
+<div class="grid-3" id="committeesGrid">
+    {% for c in committees %}
+        <div class="card card-interactive committee-card" data-search="{{ c.name|lower }} {{ c.mandate|lower }} {% if c.head %}{{ c.head.full_name|lower }}{% endif %}" style="display: flex; flex-direction: column; justify-content: space-between; margin-top: 0;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+                    <h2 class="card-title" style="font-size: 1.05rem;">{{ c.name }}</h2>
+                    {% if c.head_id == request.user.pk %}
+                        <span class="badge badge-estate">Your committee</span>
+                    {% endif %}
+                </div>
+                <p style="font-size: 13.75px; color: var(--ink-secondary); margin: 0 0 10px;">
+                    {{ c.mandate|truncatewords:24 }}
+                </p>
+                {% if c.status_update %}
+                    <div style="font-size: 12.5px; background: var(--brand-primary-soft); color: var(--brand-primary-hover); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;">
+                        <strong>Update:</strong> {{ c.status_update|truncatewords:18 }}
+                    </div>
+                {% endif %}
+                <div style="font-size: 13.5px; display: grid; gap: 4px; color: var(--ink-primary); margin-bottom: 14px;">
+                    <div>
+                        <strong>Committee Head:</strong>
+                        {% if c.head %}{{ c.head.full_name }}{% else %}<span style="color: var(--ink-muted);">Unassigned</span>{% endif %}
+                    </div>
+                    {% if c.meeting_schedule %}
+                        <div><strong>Meetings:</strong> {{ c.meeting_schedule }}</div>
+                    {% endif %}
+                    <div><strong>Members:</strong> {{ c.members.count }}</div>
+                    {% if c.approved_count %}
+                        <div><strong>Approved / Spent:</strong> ₦{{ c.approved_total|floatformat:0 }} / ₦{{ c.total_spent|floatformat:0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hairline);">
+                <a href="{% url 'portal:committee_detail' c.slug %}" class="btn btn-secondary btn-sm" style="flex: 1;">View committee</a>
+                {% if request.user.is_estate_admin or c.head_id == request.user.pk %}
+                    <a href="{% url 'portal:committee_edit' c.slug %}" class="btn btn-primary btn-sm">Update</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.getElementById('committeeFilterInput');
+    const cards = document.querySelectorAll('.committee-card');
+    if (!input) return;
+    input.addEventListener('input', function () {
+        const q = input.value.trim().toLowerCase();
+        cards.forEach(card => {
+            const hay = card.dataset.search || '';
+            card.style.display = !q || hay.includes(q) ? 'flex' : 'none';
+        });
+    });
+})();
+</script>
+{% endblock %}

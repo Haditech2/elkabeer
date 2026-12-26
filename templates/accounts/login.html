@@ -1,0 +1,82 @@
+{% extends 'base_auth.html' %}
+{% block title %}Sign In · El-Kabir Police Housing Estate{% endblock %}
+{% block auth_mode %}login{% endblock %}
+{% block auth_eyebrow %}Resident &amp; Landlord Portal{% endblock %}
+{% block auth_headline %}Welcome back to your estate portal.{% endblock %}
+{% block auth_copy %}Sign in to view estate notices, settle dues, check tenants, and follow committee activities and spending.{% endblock %}
+
+{% block auth_switcher %}
+<div class="auth-mode-tabs" role="tablist" aria-label="Account access">
+    <a href="{% url 'accounts:login' %}" class="auth-mode-tab is-active" aria-current="page">Sign in</a>
+    <a href="{% url 'accounts:register' %}" class="auth-mode-tab">Create account</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="auth-header">
+    <h2 class="auth-heading">Sign in to your account</h2>
+    <p class="auth-sub">Use your registered phone number or email address.</p>
+</div>
+
+<form method="post" novalidate id="loginForm" class="auth-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+    {% elif form.errors %}
+        <div class="alert alert-danger">Please check your phone number/email and password and try again.</div>
+    {% endif %}
+
+    <div class="form-group">
+        <label class="form-label" for="{{ form.identifier.id_for_label }}">{{ form.identifier.label }}</label>
+        <div class="auth-input-wrap">
+            <span class="auth-input-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            {{ form.identifier }}
+        </div>
+        {% if form.identifier.errors %}<div class="form-error">{{ form.identifier.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+        <div class="auth-input-wrap has-trailing">
+            <span class="auth-input-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            {{ form.password }}
+            <button type="button" class="auth-eye-btn" id="togglePwdBtn" aria-label="Show password" title="Show or hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+        </div>
+        {% if form.password.errors %}<div class="form-error">{{ form.password.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="auth-meta-row">
+        <label class="checkbox-row">{{ form.remember_me }} {{ form.remember_me.label }}</label>
+    </div>
+
+    <button type="submit" class="btn-auth-primary">Sign in</button>
+</form>
+
+<div class="auth-footer-switch">
+    <span>New resident, tenant, or landlord?</span>
+    <a href="{% url 'accounts:register' %}">Create an account</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const pwdInput = document.getElementById('{{ form.password.id_for_label }}');
+    const toggleBtn = document.getElementById('togglePwdBtn');
+    if (pwdInput && toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+            const isHidden = pwdInput.type === 'password';
+            pwdInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            toggleBtn.classList.toggle('is-visible', isHidden);
+        });
+    }
+})();
+</script>
+{% endblock %}

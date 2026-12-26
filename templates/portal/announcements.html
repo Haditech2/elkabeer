@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Notices &amp; Activities · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Announcements, Notices &amp; Activities</h1>
+        <p>Official communications, security advisories, and upcoming estate events.</p>
+    </div>
+    {% if request.user.is_estate_admin %}
+    <a href="{% url 'portal:announcement_create' %}" class="btn btn-primary">Publish Notice / Activity</a>
+    {% endif %}
+</div>
+
+<div class="filter-bar">
+    <a href="{% url 'portal:announcements' %}"
+        class="btn btn-sm {% if not category %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+    {% for val, label in AnnouncementModel.Category.choices %}
+    <a href="?category={{ val }}"
+        class="btn btn-sm {% if category == val %}btn-primary{% else %}btn-secondary{% endif %}">{{ label }}</a>
+    {% endfor %}
+    {% if request.user.is_estate_admin %}
+    <a href="?all=1" class="btn btn-sm {% if show_all %}btn-primary{% else %}btn-secondary{% endif %}">Include
+        drafts</a>
+    <a href="?archived=1"
+        class="btn btn-sm {% if show_archived %}btn-primary{% else %}btn-secondary{% endif %}">Archived</a>
+    {% endif %}
+</div>
+
+<div style="display: grid; gap: 16px;">
+    {% for item in items %}
+    <article class="card">
+        <div class="card-header" style="margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                {% if item.is_pinned %}<span class="badge badge-estate">Pinned</span>{% endif %}
+                <span class="badge badge-neutral">{{ item.get_category_display }}</span>
+                {% if item.priority == 'urgent' %}
+                <span class="badge badge-red">Urgent</span>
+                {% elif item.priority == 'important' %}
+                <span class="badge badge-amber">Important</span>
+                {% endif %}
+                {% if not item.is_published %}<span class="badge badge-neutral">Draft</span>{% endif %}
+                {% if item.is_archived %}<span class="badge badge-neutral">Archived</span>{% endif %}
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-size: 12.5px; color: var(--ink-muted);">{{ item.created_at|date:"d M Y, H:i" }}</span>
+                {% if request.user.is_estate_admin %}
+                <a href="{% url 'portal:announcement_edit' item.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{% url 'portal:announcement_archive' item.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">{% if item.is_archived %}Restore{% else %}Archive{% endif %}</button>
+                </form>
+                <form method="post" action="{% url 'portal:announcement_delete' item.pk %}"
+                    data-confirm="Remove this notice permanently?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <h2 style="margin: 0 0 8px; font-size: 1.15rem;">{{ item.title }}</h2>
+        <p style="margin: 0; color: var(--ink-secondary); white-space: pre-line;">{{ item.body }}</p>
+
+        {% if item.attachment %}
+        <div style="margin-top: 12px;">
+            <a href="{{ item.attachment.url }}" target="_blank" class="btn btn-secondary btn-sm">View Attached Notice /
+                Document</a>
+        </div>
+        {% endif %}
+
+        {% if item.event_date or item.event_location %}
+        <div
+            style="margin-top: 14px; padding: 10px 14px; background: var(--bg-canvas); border-radius: var(--radius-sm); font-size: 13.5px; display: flex; gap: 18px; flex-wrap: wrap;">
+            {% if item.event_date %}
+            <div><strong>Date &amp; Time:</strong> {{ item.event_date|date:"D, d M Y, H:i" }}</div>
+            {% endif %}
+            {% if item.event_location %}
+            <div><strong>Venue:</strong> {{ item.event_location }}</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if item.created_by %}
+        <div style="margin-top: 10px; font-size: 12px; color: var(--ink-muted);">
+            Posted by {{ item.created_by.full_name }} ({{ item.created_by.role_summary }})
+        </div>
+        {% endif %}
+    </article>
+    {% empty %}
+    <div class="card">
+        <p style="margin: 0; color: var(--ink-muted);">No announcements or activities found for this category.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

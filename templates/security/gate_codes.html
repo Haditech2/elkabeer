@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}Gate Access Codes - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Gate Access Codes</h1>
+        <p>Generate time-limited entry codes for visitors, deliveries, artisans, or household members entering through the Keffi main gate.</p>
+    </div>
+    {% if can_verify %}
+        <a href="{% url 'security:gate_code_verify' %}" class="btn btn-accent">Verify visitor code at gate</a>
+    {% endif %}
+</div>
+
+<div class="grid-sidebar">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">My issued gate access codes</h2>
+                <span class="badge badge-estate">{{ request.user.residence_label }}</span>
+            </div>
+            {% if my_codes %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Access code</th>
+                                <th>Visitor and pass type</th>
+                                <th>Valid window</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in my_codes %}
+                                <tr>
+                                    <td>
+                                        <strong class="mono" style="font-size: 1rem; color: var(--brand-primary);">{{ c.code }}</strong>
+                                        {% if c.vehicle_plate %}<div class="mono" style="font-size: 12px; color: var(--ink-muted);">{{ c.vehicle_plate }}</div>{% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ c.visitor_name }}</strong>
+                                        <div style="font-size: 12.5px; color: var(--ink-secondary);">{{ c.get_pass_type_display }}</div>
+                                    </td>
+                                    <td style="font-size: 13px;">
+                                        Until {{ c.valid_until|date:"d M Y, H:i" }}
+                                        <div style="color: var(--ink-muted);">{% if c.is_single_use %}Single-use{% else %}Multi-entry{% endif %}</div>
+                                    </td>
+                                    <td>
+                                        {% with st=c.effective_status %}
+                                            {% if st == 'active' %}
+                                                <span class="badge badge-green">Active</span>
+                                            {% elif st == 'used' %}
+                                                <span class="badge badge-blue">Checked in</span>
+                                            {% elif st == 'revoked' %}
+                                                <span class="badge badge-red">Revoked</span>
+                                            {% else %}
+                                                <span class="badge badge-neutral">Expired</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                            <a href="{% url 'security:gate_pass' c.code %}" class="btn btn-secondary btn-sm">Open pass</a>
+                                            {% if c.effective_status == 'active' %}
+                                                <form method="post" action="{% url 'security:gate_code_revoke' c.code %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-danger-outline btn-sm">Revoke</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="color: var(--ink-muted); margin: 0;">You have not generated any gate access codes yet.</p>
+            {% endif %}
+        </div>
+
+        {% if can_verify and recent_estate_codes %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Recent estate-wide gate passes</h2>
+                    <a href="{% url 'security:gate_code_verify' %}" class="btn btn-secondary btn-sm">Code lookup</a>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Visitor</th>
+                                <th>Host residence</th>
+                                <th>Expires</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in recent_estate_codes %}
+                                <tr>
+                                    <td class="mono"><strong>{{ c.code }}</strong></td>
+                                    <td>{{ c.visitor_name }}</td>
+                                    <td>
+                                        {{ c.member.residence_label }}
+                                        <div style="font-size: 12.5px; color: var(--ink-muted);">{{ c.member.full_name }}</div>
+                                    </td>
+                                    <td style="font-size: 13px;">{{ c.valid_until|date:"d M, H:i" }}</td>
+                                    <td>
+                                        {% with st=c.effective_status %}
+                                            {% if st == 'active' %}<span class="badge badge-green">Active</span>
+                                            {% elif st == 'used' %}<span class="badge badge-blue">Checked in</span>
+                                            {% elif st == 'revoked' %}<span class="badge badge-red">Revoked</span>
+                                            {% else %}<span class="badge badge-neutral">Expired</span>{% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'security:gate_code_verify' %}?code={{ c.code }}" class="btn btn-primary btn-sm">Verify</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Generate new access code</h2>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="{{ form.pass_type.id_for_label }}">{{ form.pass_type.label }}</label>
+                {{ form.pass_type }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.visitor_name.id_for_label }}">{{ form.visitor_name.label }}</label>
+                {{ form.visitor_name }}
+                {% if form.visitor_name.errors %}<div class="form-error">{{ form.visitor_name.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.visitor_phone.id_for_label }}">{{ form.visitor_phone.label }}</label>
+                    {{ form.visitor_phone }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.vehicle_plate.id_for_label }}">{{ form.vehicle_plate.label }}</label>
+                    {{ form.vehicle_plate }}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.duration_hours.id_for_label }}">{{ form.duration_hours.label }}</label>
+                {{ form.duration_hours }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.purpose.id_for_label }}">{{ form.purpose.label }}</label>
+                {{ form.purpose }}
+            </div>
+            <div class="form-group">
+                <label class="checkbox-row">{{ form.is_single_use }} {{ form.is_single_use.label }}</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Generate access code</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

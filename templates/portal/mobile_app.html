@@ -1,0 +1,131 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="theme-color" content="#144D32">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="El-Kabir Estate">
+    <title>El-Kabir Estate Mobile App</title>
+    <link rel="manifest" href="{% url 'portal:pwa_manifest' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'icons/icon-180.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'icons/icon-192.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/mobile-app.css' %}?v=20261222c">
+</head>
+
+<body>
+    <div class="mobile-viewport" id="mobileAppRoot" data-session-url="{% url 'portal:api_mobile_session' %}"
+        data-login-url="{% url 'portal:api_mobile_login' %}" data-logout-url="{% url 'portal:api_mobile_logout' %}"
+        data-dashboard-url="{% url 'portal:api_mobile_dashboard' %}"
+        data-notices-url="{% url 'portal:api_mobile_notices' %}"
+        data-profile-url="{% url 'portal:api_mobile_profile' %}" data-apk-download-url="{{ apk_download_url }}"
+        data-ios-profile-url="{{ ios_profile_url }}" data-web-portal-url="{{ web_portal_url }}"
+        data-web-register-url="{{ web_register_url }}">
+        <header class="m-header">
+            <div class="m-brand">
+                <span class="m-crest">EK</span>
+                <div class="m-brand-text">
+                    <div class="m-brand-title">{{ estate_settings.estate_name|default:"El-Kabir Estate" }}</div>
+                    <div class="m-brand-sub" id="mHeaderSub"><span class="m-skeleton-header-sub" aria-label="Loading estate session"></span></div>
+                </div>
+            </div>
+            <div class="m-header-actions">
+                <button type="button" class="m-icon-btn is-install m-hidden" id="mInstallBtn">Install</button>
+                <button type="button" class="m-icon-btn" id="mRefreshBtn" aria-label="Refresh">Refresh</button>
+                <a href="{{ web_portal_url }}" class="m-icon-btn" title="Full Web Portal">Web</a>
+            </div>
+        </header>
+
+        <main class="m-main" id="mMainContent" aria-busy="true">
+            <div class="m-hero-card is-skeleton" aria-hidden="true">
+                <div class="m-skeleton-between" style="margin-bottom: 12px;">
+                    <span class="m-skeleton-line w-35"></span>
+                    <span class="m-skeleton-pill"></span>
+                </div>
+                <div class="m-skeleton-row">
+                    <span class="m-skeleton-avatar"></span>
+                    <div class="m-skeleton-stack-sm" style="flex: 1;">
+                        <span class="m-skeleton-line is-title w-65"></span>
+                        <span class="m-skeleton-line w-45"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="m-kpi-grid" aria-hidden="true">
+                <div class="m-kpi m-skeleton-stack-sm">
+                    <span class="m-skeleton-line w-55"></span>
+                    <span class="m-skeleton-line is-title w-35"></span>
+                </div>
+                <div class="m-kpi m-skeleton-stack-sm">
+                    <span class="m-skeleton-line w-65"></span>
+                    <span class="m-skeleton-line is-title w-45"></span>
+                </div>
+                <div class="m-kpi m-skeleton-stack-sm">
+                    <span class="m-skeleton-line w-55"></span>
+                    <span class="m-skeleton-line is-title w-45"></span>
+                </div>
+                <div class="m-kpi m-skeleton-stack-sm">
+                    <span class="m-skeleton-line w-65"></span>
+                    <span class="m-skeleton-line is-title w-35"></span>
+                </div>
+            </div>
+            <div class="m-card m-skeleton-stack" aria-hidden="true">
+                <span class="m-skeleton-line is-subtitle w-45"></span>
+                <div class="m-item m-skeleton-stack-sm">
+                    <span class="m-skeleton-line w-75"></span>
+                    <span class="m-skeleton-line w-95"></span>
+                </div>
+                <div class="m-item m-skeleton-stack-sm">
+                    <span class="m-skeleton-line w-65"></span>
+                    <span class="m-skeleton-line w-85"></span>
+                </div>
+            </div>
+        </main>
+
+        <nav class="m-tabbar m-hidden" id="mTabbar" aria-label="Mobile App Tabs">
+            <button type="button" class="m-tab active" data-tab="home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+                <span>Home</span>
+            </button>
+            <button type="button" class="m-tab" data-tab="notices">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span>Notices</span>
+            </button>
+            <button type="button" class="m-tab" data-tab="profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Profile</span>
+            </button>
+        </nav>
+    </div>
+
+    <div class="m-sheet-backdrop" id="mSheetBackdrop" role="dialog" aria-modal="true">
+        <div class="m-sheet" id="mSheetBody"></div>
+    </div>
+    <div class="m-toast" id="mToast" role="status" aria-live="polite"></div>
+
+    <script src="{% static 'js/glass-motion.js' %}?v=20261222b"></script>
+    <script src="{% static 'js/mobile-app.js' %}?v=20261222c"></script>
+</body>
+
+</html>

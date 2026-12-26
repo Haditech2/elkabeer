@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Notifications - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Notifications</h1>
+        <p>Updates on your membership verification, funding workflow decisions, enquiry replies, and security alerts.</p>
+    </div>
+    {% if unread_notifications_count %}
+        <form method="post" action="{% url 'portal:notifications_mark_read' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Mark all read</button>
+        </form>
+    {% endif %}
+</div>
+
+<div class="card">
+    {% if notifications_list %}
+        <div class="compact-list">
+            {% for n in notifications_list %}
+                <div class="compact-item">
+                    <div style="flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
+                            {% if not n.is_read %}
+                                <span class="badge badge-estate">Unread</span>
+                            {% endif %}
+                            <strong>{{ n.title }}</strong>
+                        </div>
+                        <div style="font-size: 14px; color: var(--ink-secondary);">{{ n.message }}</div>
+                        <div style="font-size: 12.5px; color: var(--ink-muted); margin-top: 4px;">{{ n.created_at|date:"d M Y, H:i" }}</div>
+                    </div>
+                    {% if n.link_url %}
+                        <a href="{% url 'portal:notification_open' n.pk %}" class="btn btn-secondary btn-sm">Open</a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="margin: 0; color: var(--ink-muted);">You have no notifications yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

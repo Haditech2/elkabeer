@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Register Member or Officer - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Add Member or Estate Officer</h1>
+        <p>Onboard a verified resident, landlord, tenant, committee head, or gatehouse security personnel.</p>
+    </div>
+    <a href="{% url 'accounts:member_directory' %}" class="btn btn-secondary btn-sm">Back to directory</a>
+</div>
+
+<div class="card" style="max-width: 780px;">
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">{{ form.full_name.label }}</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}<div class="form-error">{{ form.full_name.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.phone_number.label }}</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% if form.email.errors %}<div class="form-error">{{ form.email.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.property_relationship.label }}</label>
+                {{ form.property_relationship }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.street_name.label }}</label>
+                {{ form.street_name }}
+                {% if form.street_name.errors %}<div class="form-error">{{ form.street_name.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.house_number.label }}</label>
+                {{ form.house_number }}
+                {% if form.house_number.errors %}<div class="form-error">{{ form.house_number.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.landlord_name.label }}</label>
+                {{ form.landlord_name }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.landlord_phone.label }}</label>
+                {{ form.landlord_phone }}
+            </div>
+            <div class="form-group full">
+                <label class="form-label">Number of People in Household (for tenants)</label>
+                {{ form.household_size }}
+            </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--hairline); margin: 18px 0;">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Portal role</label>
+                {{ form.role }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Approval status</label>
+                {{ form.approval_status }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Financial officer title (optional)</label>
+                {{ form.financial_title }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Security post (optional)</label>
+                {{ form.security_post }}
+            </div>
+            <div class="form-group full" style="display: flex; flex-direction: column; gap: 10px;">
+                <label class="checkbox-row">{{ form.is_financial_officer }} Designate as Financial Officer</label>
+                <label class="checkbox-row">{{ form.is_security_officer }} Designate as Security Personnel</label>
+            </div>
+            <div class="form-group full">
+                <label class="form-label" for="{{ form.profile_photo.id_for_label }}">{{ form.profile_photo.label }}</label>
+                {{ form.profile_photo }}
+                <div class="form-help">Optional member headshot (JPG, PNG, or WebP, max 5 MB).</div>
+                {% if form.profile_photo.errors %}<div class="form-error">{{ form.profile_photo.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group full">
+                <label class="form-label">{{ form.password.label }}</label>
+                {{ form.password }}
+                {% if form.password.errors %}<div class="form-error">{{ form.password.errors|join:", " }}</div>{% endif %}
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Create account</button>
+    </form>
+</div>
+{% endblock %}

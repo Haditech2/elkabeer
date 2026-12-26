@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% block title %}Community Chatroom - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Community Chatroom</h1>
+        <p>Drop member notifications, utility updates, lost-and-found notices, or messages for neighbours.</p>
+    </div>
+    <span style="font-size: 13px; color: var(--ink-muted);" id="chatSyncStatus">Auto-updates every 12 seconds</span>
+</div>
+
+<div class="filter-bar">
+    <a href="{% url 'portal:chatroom' %}" class="btn btn-sm {% if not topic_filter %}btn-primary{% else %}btn-secondary{% endif %}">All messages</a>
+    {% for val, label in ChatModel.Topic.choices %}
+        <a href="?topic={{ val }}" class="btn btn-sm {% if topic_filter == val %}btn-primary{% else %}btn-secondary{% endif %}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+<div class="grid-sidebar">
+    <div>
+        {% if pinned_messages %}
+            <div class="card" style="margin-bottom: 18px;">
+                <div class="card-header">
+                    <h2 class="card-title">Pinned resident notices</h2>
+                </div>
+                <div style="display: grid; gap: 10px;">
+                    {% for m in pinned_messages %}
+                        <div class="chat-item is-pinned">
+                            <div class="chat-meta">
+                                <div>
+                                    <strong>{{ m.author.full_name }}</strong>
+                                    <span style="font-size: 12.5px; color: var(--ink-muted);"> ({{ m.author.residence_label }})</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span class="badge badge-amber">Pinned</span>
+                                    <span class="badge badge-neutral">{{ m.get_topic_display }}</span>
+                                    <span style="font-size: 12px; color: var(--ink-muted);">{{ m.created_at|date:"d M Y, H:i" }}</span>
+                                </div>
+                            </div>
+                            <p style="margin: 0; white-space: pre-line;">{{ m.message }}</p>
+                            {% if request.user.is_estate_admin or m.author_id == request.user.pk %}
+                                <div style="display: flex; gap: 6px; margin-top: 10px;">
+                                    {% if request.user.is_estate_admin %}
+                                        <form method="post" action="{% url 'portal:chat_pin' m.pk %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-secondary btn-sm">Unpin</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'portal:chat_delete' m.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Member updates and discussion</h2>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="refreshChatFeed(true)">Refresh</button>
+            </div>
+
+            <div class="chat-feed" id="chatFeed">
+                {% for m in chat_messages %}
+                    <div class="chat-item {% if m.author_id == request.user.pk %}is-mine{% endif %}">
+                        <div class="chat-meta">
+                            <div>
+                                <strong>{{ m.author.full_name }}</strong>
+                                <span style="font-size: 12.5px; color: var(--ink-muted);">
+                                    {{ m.author.residence_label }}, {{ m.author.get_property_relationship_display }}
+                                </span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                {% if m.topic == 'alert' %}
+                                    <span class="badge badge-red">{{ m.get_topic_display }}</span>
+                                {% elif m.topic == 'utility' %}
+                                    <span class="badge badge-blue">{{ m.get_topic_display }}</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">{{ m.get_topic_display }}</span>
+                                {% endif %}
+                                <span style="font-size: 12px; color: var(--ink-muted);">{{ m.created_at|date:"d M Y, H:i" }}</span>
+                            </div>
+                        </div>
+                        <p style="margin: 0; white-space: pre-line;">{{ m.message }}</p>
+                        {% if request.user.is_estate_admin or m.author_id == request.user.pk %}
+                            <div style="display: flex; gap: 6px; margin-top: 10px;">
+                                {% if request.user.is_estate_admin %}
+                                    <form method="post" action="{% url 'portal:chat_pin' m.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-secondary btn-sm">Pin notice</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'portal:chat_delete' m.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p style="margin: 0; color: var(--ink-muted);">No messages yet. Drop the first notification for estate members.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Drop a member notification</h2>
+        </div>
+        <form method="post" id="chatPostForm">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="{{ form.topic.id_for_label }}">{{ form.topic.label }}</label>
+                {{ form.topic }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>
+                {{ form.message }}
+                <div class="form-help">Press Ctrl + Enter to post quickly.</div>
+                {% if form.message.errors %}<div class="form-error">{{ form.message.errors|join:", " }}</div>{% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Post to chatroom</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const feed = document.getElementById('chatFeed');
+    const msgBox = document.getElementById('{{ form.message.id_for_label }}');
+    const form = document.getElementById('chatPostForm');
+    if (feed) {
+        feed.scrollTop = feed.scrollHeight;
+    }
+    if (msgBox && form) {
+        msgBox.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                form.submit();
+            }
+        });
+    }
+})();
+
+let lastMessageCount = {{ chat_messages|length }};
+
+function renderSafeChatItem(m) {
+    const item = document.createElement('div');
+    item.className = 'chat-item' + (m.is_mine ? ' is-mine' : '');
+
+    const meta = document.createElement('div');
+    meta.className = 'chat-meta';
+
+    const left = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = m.author;
+    const sub = document.createElement('span');
+    sub.style.cssText = 'font-size: 12.5px; color: var(--ink-muted); margin-left: 6px;';
+    sub.textContent = m.residence + ', ' + m.relationship;
+    left.append(strong, sub);
+
+    const right = document.createElement('div');
+    right.style.cssText = 'display: flex; align-items: center; gap: 6px;';
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (m.topic_code === 'alert' ? 'badge-red' : m.topic_code === 'utility' ? 'badge-blue' : 'badge-neutral');
+    badge.textContent = m.topic;
+    const ts = document.createElement('span');
+    ts.style.cssText = 'font-size: 12px; color: var(--ink-muted);';
+    ts.textContent = m.created_at;
+    right.append(badge, ts);
+
+    meta.append(left, right);
+
+    const body = document.createElement('p');
+    body.style.cssText = 'margin: 0; white-space: pre-line;';
+    body.textContent = m.message;
+
+    item.append(meta, body);
+    return item;
+}
+
+function buildChatSkeletonNodes() {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 3; i++) {
+        const card = document.createElement('div');
+        card.className = 'chat-item portal-skeleton-stack';
+        card.setAttribute('aria-hidden', 'true');
+        card.innerHTML =
+            '<div class="portal-skeleton-between">' +
+                '<span class="portal-skeleton-line w-40"></span>' +
+                '<span class="portal-skeleton-pill"></span>' +
+            '</div>' +
+            '<span class="portal-skeleton-line w-90"></span>' +
+            '<span class="portal-skeleton-line w-70"></span>';
+        frag.appendChild(card);
+    }
+    return frag;
+}
+
+function refreshChatFeed(showSkeleton) {
+    const feed = document.getElementById('chatFeed');
+    const previousChildren = feed && showSkeleton ? Array.from(feed.children) : null;
+    if (feed && showSkeleton) {
+        feed.setAttribute('aria-busy', 'true');
+        feed.replaceChildren(buildChatSkeletonNodes());
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('format', 'json');
+    fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (feed) feed.removeAttribute('aria-busy');
+            if (!data || !Array.isArray(data.messages)) {
+                if (feed && previousChildren) feed.replaceChildren(...previousChildren);
+                return;
+            }
+            const statusEl = document.getElementById('chatSyncStatus');
+            if (statusEl) {
+                statusEl.textContent = 'Synced · ' + data.messages.length + ' messages';
+            }
+            if (showSkeleton || data.messages.length !== lastMessageCount) {
+                if (feed) {
+                    feed.replaceChildren(...data.messages.map(renderSafeChatItem));
+                    feed.scrollTop = feed.scrollHeight;
+                    lastMessageCount = data.messages.length;
+                }
+            }
+        })
+        .catch(() => {
+            if (feed) {
+                feed.removeAttribute('aria-busy');
+                if (previousChildren) feed.replaceChildren(...previousChildren);
+            }
+        });
+}
+
+setInterval(function () {
+    const active = document.activeElement;
+    if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.tagName === 'SELECT')) {
+        return;
+    }
+    refreshChatFeed();
+}, 12000);
+</script>
+{% endblock %}

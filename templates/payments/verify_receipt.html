@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Verify Payment Receipt - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Verify Payment Receipt</h1>
+        <p>Check the authenticity and reconciliation status of an estate payment receipt or transaction reference.</p>
+    </div>
+    <a href="{% url 'payments:payment_center' %}" class="btn btn-secondary btn-sm">Back to payments</a>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <form method="get" class="filter-bar" style="margin-bottom: 0;">
+        <input type="text" name="code" value="{{ query_code }}" placeholder="Enter ELK-RCPT-... or ELK-PAY-..." class="form-input mono" style="flex: 1; min-width: 240px;">
+        <button type="submit" class="btn btn-primary">Verify receipt</button>
+    </form>
+</div>
+
+{% if searched %}
+    <div class="card" style="max-width: 640px; margin-top: 20px;">
+        {% if found_payment %}
+            <div class="card-header">
+                <div>
+                    <div class="mono" style="font-size: 1.15rem; font-weight: 700; color: var(--brand-primary);">{{ found_payment.receipt_number }}</div>
+                    <div class="mono" style="font-size: 12.5px; color: var(--ink-muted);">{{ found_payment.reference }}</div>
+                </div>
+                <span class="badge badge-green">Authentic confirmed payment</span>
+            </div>
+            <div style="display: grid; gap: 8px; font-size: 14px; background: var(--bg-canvas); padding: 14px; border-radius: var(--r-md);">
+                <div><strong>Payer:</strong> {{ found_payment.member.full_name }} ({{ found_payment.member.residence_label }})</div>
+                <div><strong>Purpose:</strong> {{ found_payment.charge.title }}</div>
+                <div><strong>Estate Charge Amount:</strong> <span class="tabular">₦{{ found_payment.base_amount|floatformat:2|intcomma }}</span></div>
+                <div><strong>Total Paid (with fee):</strong> <span class="tabular">₦{{ found_payment.total_amount|floatformat:2|intcomma }}</span></div>
+                <div><strong>Date Paid:</strong> {{ found_payment.paid_at|date:"d M Y, H:i" }}</div>
+                <div><strong>Ledger Reconciliation:</strong> {% if found_payment.is_reconciled %}Reconciled by {{ found_payment.reconciled_by.full_name }}{% else %}Pending ledger check{% endif %}</div>
+            </div>
+        {% else %}
+            <div class="alert alert-danger" style="margin-bottom: 0;">
+                No confirmed payment receipt matched <strong class="mono">{{ query_code }}</strong>.
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

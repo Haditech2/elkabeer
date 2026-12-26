@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Respond to Enquiry · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Respond to Resident Enquiry</h1>
+        <p>{{ enquiry.member.full_name }} ({{ enquiry.member.residence_label }}) · {{ enquiry.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+    <a href="{% url 'portal:enquiries' %}" class="btn btn-secondary">Back to Enquiries</a>
+</div>
+
+<div class="card" style="max-width: 700px;">
+    <div style="background: var(--bg-canvas); padding: 14px; border-radius: var(--radius-md); margin-bottom: 18px;">
+        <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted);">{{ enquiry.get_enquiry_type_display }}</div>
+        <h2 style="margin: 4px 0 8px; font-size: 1.1rem;">{{ enquiry.subject }}</h2>
+        <p style="margin: 0; white-space: pre-line;">{{ enquiry.message }}</p>
+        {% if enquiry.attachment %}
+            <div style="margin-top: 10px;">
+                <a href="{{ enquiry.attachment.url }}" target="_blank" class="btn btn-secondary btn-sm">View Attachment</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {% if form.committee %}
+            <div class="form-group">
+                <label class="form-label">{{ form.committee.label }}</label>
+                {{ form.committee }}
+            </div>
+        {% endif %}
+        <div class="form-group">
+            <label class="form-label">{{ form.status.label }}</label>
+            {{ form.status }}
+        </div>
+        <div class="form-group">
+            <label class="form-label">{{ form.response.label }}</label>
+            {{ form.response }}
+        </div>
+        <div class="form-group">
+            <label class="form-label">{{ form.internal_notes.label }}</label>
+            {{ form.internal_notes }}
+        </div>
+        <button type="submit" class="btn btn-primary">Save Response</button>
+    </form>
+</div>
+{% endblock %}

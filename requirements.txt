@@ -1,0 +1,8 @@
+Django>=6.0,<7.0
+python-dotenv>=1.0
+requests>=2.31
+pillow>=11.0
+qrcode>=8.0
+whitenoise>=6.8
+pytest>=8.0
+pytest-django>=4.9

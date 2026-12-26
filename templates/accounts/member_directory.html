@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Members &amp; Residence Directory · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Members, Residence Records &amp; Approvals</h1>
+        <p>Verify incoming registrations, maintain accurate records of owners, landlords, and tenants, and assign roles.</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="{% url 'accounts:export_members_csv' %}?status={{ status_filter }}&relationship={{ relationship_filter }}" class="btn btn-secondary btn-sm">Export CSV</a>
+        <a href="{% url 'accounts:property_registry' %}" class="btn btn-secondary btn-sm">Property registry</a>
+        <a href="{% url 'accounts:create_member' %}" class="btn btn-primary btn-sm">Add member or officer</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Pending Approval</div>
+        <div class="stat-value">{{ counts.pending }}</div>
+        <div class="stat-sub">Awaiting review{% if counts.needs_correction %} · {{ counts.needs_correction }} returned{% endif %}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Resident Owners</div>
+        <div class="stat-value">{{ counts.resident_owners }}</div>
+        <div class="stat-sub">Owner-occupiers in estate</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Non-Resident Landlords</div>
+        <div class="stat-value">{{ counts.non_resident_landlords }}</div>
+        <div class="stat-sub">Property owners living outside</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Registered Tenants</div>
+        <div class="stat-value">{{ counts.tenants }}</div>
+        <div class="stat-sub">With recorded landlord contacts</div>
+    </div>
+</div>
+
+{% if pending_members %}
+<div class="card" style="border-color: #FCD34D; background: #FFFDF7;">
+    <div class="card-header">
+        <h2 class="card-title">Pending Registration Queue ({{ pending_members.count }})</h2>
+        <span class="badge badge-amber">Action Required</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Applicant</th>
+                    <th>Street &amp; House No.</th>
+                    <th>Relationship</th>
+                    <th>Landlord Info</th>
+                    <th>Submitted</th>
+                    <th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in pending_members %}
+                    <tr>
+                        <td>
+                            <strong>{{ m.full_name }}</strong><br>
+                            <span class="mono">{{ m.phone_number }}</span>
+                        </td>
+                        <td>{{ m.residence_label }}</td>
+                        <td>{{ m.get_property_relationship_display }}</td>
+                        <td>
+                            {% if m.property_relationship == 'tenant' %}
+                                {{ m.landlord_name|default:"—" }}<br>
+                                <span class="mono">{{ m.landlord_phone|default:"" }}</span>
+                                {% if m.household_size %}
+                                    <div style="font-size: 12px; color: var(--ink-muted);">Household: {{ m.household_size }}</div>
+                                {% endif %}
+                            {% else %}
+                                <span style="color: var(--ink-muted);">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ m.date_joined|date:"d M Y" }}</td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                                <form method="post" action="{% url 'accounts:approve_member' m.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                                </form>
+                                <form method="post" action="{% url 'accounts:return_member' m.pk %}" style="display: flex; gap: 4px;" data-confirm="Return {{ m.full_name }}'s registration for correction?">
+                                    {% csrf_token %}
+                                    <input type="text" name="reason" placeholder="Correction note" class="form-input" style="padding: 5px 8px; font-size: 12px; width: 130px;">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Return</button>
+                                </form>
+                                <form method="post" action="{% url 'accounts:reject_member' m.pk %}" style="display: flex; gap: 4px;" data-confirm="Reject registration for {{ m.full_name }}?">
+                                    {% csrf_token %}
+                                    <input type="text" name="reason" placeholder="Rejection reason" class="form-input" style="padding: 5px 8px; font-size: 12px; width: 130px;">
+                                    <button type="submit" class="btn btn-danger-outline btn-sm">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Estate Residence Directory ({{ page_obj.paginator.count }})</h2>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search name, phone, street, house no..." class="form-input" style="min-width: 240px;">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            {% for val, label in UserModel.ApprovalStatus.choices %}
+                <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="relationship" class="form-select">
+            <option value="">All Property Relationships</option>
+            {% for val, label in UserModel.PropertyRelationship.choices %}
+                <option value="{{ val }}" {% if relationship_filter == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="role" class="form-select">
+            <option value="">All Roles</option>
+            {% for val, label in UserModel.Role.choices %}
+                <option value="{{ val }}" {% if role_filter == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'accounts:member_directory' %}" class="btn btn-secondary btn-sm">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>Residence</th>
+                    <th>Relationship</th>
+                    <th>Role &amp; Authority</th>
+                    <th>Status</th>
+                    <th>Manage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in members %}
+                    <tr>
+                        <td>
+                            <div class="member-name-cell">
+                                <span class="member-avatar-sm" aria-hidden="true">{% if m.profile_photo %}<img src="{{ m.profile_photo.url }}" alt="{{ m.full_name }}" class="avatar-img">{% else %}{{ m.full_name|slice:":1"|upper }}{% endif %}</span>
+                                <div>
+                                    <strong>{{ m.full_name }}</strong><br>
+                                    <span class="mono">{{ m.phone_number }}</span>
+                                    {% if m.email %}<div style="font-size: 12px; color: var(--ink-muted);">{{ m.email }}</div>{% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>{{ m.residence_label }}</div>
+                            {% if m.property_relationship == 'tenant' %}
+                                <div style="font-size: 12px; color: var(--ink-muted);">
+                                    {% if m.assigned_room %}Room: {{ m.assigned_room.room_name }} · {% endif %}
+                                    {% if m.landlord_name %}Landlord: {{ m.landlord_name }} {{ m.landlord_phone }}{% endif %}
+                                    {% if m.household_size %} · Household: {{ m.household_size }}{% endif %}
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td>{{ m.get_property_relationship_display }}</td>
+                        <td>
+                            <span class="badge badge-estate">{{ m.role_summary }}</span>
+                        </td>
+                        <td>
+                            {% if m.approval_status == 'approved' %}
+                                <span class="badge badge-green">Approved</span>
+                            {% elif m.approval_status == 'pending' %}
+                                <span class="badge badge-amber">Pending Review</span>
+                            {% elif m.approval_status == 'needs_correction' %}
+                                <span class="badge badge-blue">Requires Correction</span>
+                            {% else %}
+                                <span class="badge badge-red">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <a href="{% url 'accounts:manage_member' m.pk %}" class="btn btn-secondary btn-sm">Edit / Role</a>
+                                <a href="{% url 'portal:email_center' %}?member={{ m.pk }}" class="btn btn-secondary btn-sm">Email</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--ink-muted); padding: 28px;">
+                            No member records match your current filter.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

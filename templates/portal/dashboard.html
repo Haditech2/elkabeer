@@ -1,0 +1,593 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Overview · El-Kabir Police Housing Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Welcome, {{ request.user.full_name }}</h1>
+        <p>{{ request.user.residence_label }}, {{ request.user.get_property_relationship_display }}</p>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        {% if android_apk_info and android_apk_info.available %}
+        <a href="{% url 'portal:download_android_apk' %}" class="btn btn-secondary btn-sm"
+            title="Download signed Android APK ({{ android_apk_info.size_label }})">Download Android APK</a>
+        {% endif %}
+        {% if ios_profile_info and ios_profile_info.available %}
+        <a href="{% url 'portal:download_ios_profile' %}" class="btn btn-secondary btn-sm"
+            title="Download iPhone Home Screen Web Clip (.mobileconfig)">iPhone App (.mobileconfig)</a>
+        {% endif %}
+        {% if is_admin_preview %}
+        <a href="{% url 'portal:dashboard' %}" class="btn btn-accent btn-sm">Admin Overview</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if not admin_stats and unpaid_charges %}
+<div class="action-alert-bar" role="region" aria-label="Outstanding estate dues">
+    <div class="action-alert-lead">
+        <span class="action-alert-dot" aria-hidden="true"></span>
+        <div>
+            <strong>{{ unpaid_charges|length }} outstanding charge{{ unpaid_charges|length|pluralize }}</strong>
+            awaiting
+            payment on your residence ledger.
+        </div>
+    </div>
+    <a href="{% url 'payments:payment_center' %}" class="btn btn-primary btn-sm"
+        style="position: relative; z-index: 1;">Pay Now</a>
+</div>
+{% endif %}
+
+<section class="core-actions-grid" aria-label="Quick estate services">
+    <a href="{% url 'payments:payment_center' %}" class="core-action-tile">
+        <span class="core-action-icon">
+            <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+        </span>
+        <span>Pay Estate Dues</span>
+    </a>
+    <a href="{% url 'portal:committees' %}" class="core-action-tile">
+        <span class="core-action-icon">
+            <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+        </span>
+        <span>Estate Committees</span>
+    </a>
+    <a href="{% url 'portal:announcements' %}" class="core-action-tile">
+        <span class="core-action-icon">
+            <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+        </span>
+        <span>Notices &amp; Activities</span>
+    </a>
+    <a href="{% url 'portal:funding_list' %}" class="core-action-tile">
+        <span class="core-action-icon">
+            <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+        </span>
+        <span>Where Money Is Spent</span>
+    </a>
+    <a href="{% url 'portal:chatroom' %}" class="core-action-tile">
+        <span class="core-action-icon">
+            <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path
+                    d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            </svg>
+        </span>
+        <span>Open Chatroom</span>
+    </a>
+    <a href="{% url 'portal:enquiries' %}" class="core-action-tile">
+        <span class="core-action-icon">
+            <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+        </span>
+        <span>Submit Enquiry</span>
+    </a>
+</section>
+
+{% if admin_stats %}
+<div class="kpi-grid">
+    <div class="kpi-card is-hero">
+        <div class="kpi-top">
+            <span class="kpi-label">Pending Approvals</span>
+            <a href="{% url 'accounts:member_directory' %}?status=pending" class="kpi-arrow"
+                aria-label="Review registrations">↗</a>
+        </div>
+        <div class="kpi-value">{{ admin_stats.pending_members }}</div>
+        <div class="kpi-foot">Awaiting verification</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Estate Revenue Collected</span>
+            <a href="{% url 'payments:reconcile_list' %}" class="kpi-arrow" aria-label="Reconcile payments">↗</a>
+        </div>
+        <div class="kpi-value">₦{{ admin_stats.total_collected|floatformat:2|intcomma }}</div>
+        <div class="kpi-foot">{{ admin_stats.unreconciled_payments }} awaiting reconciliation</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Funding Requests in Queue</span>
+            <a href="{% url 'portal:funding_list' %}" class="kpi-arrow" aria-label="Review funding">↗</a>
+        </div>
+        <div class="kpi-value">{{ admin_stats.pending_funding }}</div>
+        <div class="kpi-foot">Committee proposals pending</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Open Enquiries &amp; Issues</span>
+            <a href="{% url 'portal:enquiries' %}" class="kpi-arrow" aria-label="Respond to enquiries">↗</a>
+        </div>
+        <div class="kpi-value">{{ admin_stats.open_enquiries }}</div>
+        <div class="kpi-foot">Resident submissions open</div>
+    </div>
+</div>
+{% else %}
+<div class="kpi-grid">
+    <div class="kpi-card is-hero">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Dues Settled</span>
+            <a href="{% url 'payments:payment_center' %}" class="kpi-arrow" aria-label="Payment history">↗</a>
+        </div>
+        <div class="kpi-value">₦{{ my_payments_total|floatformat:2|intcomma }}</div>
+        <div class="kpi-foot">Confirmed estate payments</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Outstanding Charges</span>
+            <a href="{% url 'payments:payment_center' %}" class="kpi-arrow" aria-label="View charges">↗</a>
+        </div>
+        <div class="kpi-value">{{ unpaid_charges|length }}</div>
+        <div class="kpi-foot">Approved dues ready to pay</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">My Enquiries &amp; Reports</span>
+            <a href="{% url 'portal:enquiries' %}" class="kpi-arrow" aria-label="My enquiries">↗</a>
+        </div>
+        <div class="kpi-value">{{ my_enquiries|length }}</div>
+        <div class="kpi-foot">Submitted to estate committees</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Estate Committees</span>
+            <a href="{% url 'portal:committees' %}" class="kpi-arrow" aria-label="View committees">↗</a>
+        </div>
+        <div class="kpi-value">{{ committees_overview|length }}</div>
+        <div class="kpi-foot">Active committees &amp; updates</div>
+    </div>
+</div>
+{% endif %}
+
+{% if request.user.property_relationship == 'tenant' %}
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-header" style="margin-bottom: 10px;">
+        <h2 class="card-title">My Tenancy &amp; Landlord Record</h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{% url 'accounts:tenant_directory' %}" class="btn btn-primary btn-sm">View Estate Tenants ({{ estate_tenants_count }})</a>
+            <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-sm">Update details</a>
+        </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; margin-bottom: 14px;">
+        <div><strong>Residence:</strong> {{ request.user.residence_label }}</div>
+        {% if request.user.assigned_room %}
+        <div><strong>Assigned Room:</strong> {{ request.user.assigned_room.room_name }}</div>
+        {% endif %}
+        <div><strong>Landlord / Owner:</strong> {{ request.user.landlord_name|default:"Not recorded" }}</div>
+        <div><strong>Landlord Phone:</strong> <span class="mono">{{ request.user.landlord_phone|default:"Not recorded" }}</span></div>
+        <div><strong>People in Household:</strong> {{ request.user.household_size|default:"Not specified" }}</div>
+    </div>
+
+    <div style="border-top: 1px solid var(--hairline); padding-top: 12px;">
+        <div
+            style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+            <strong style="font-size: 13.5px;">{% if co_tenants %}Co-Tenants in Your Property / Under Your Landlord ({{ co_tenants|length }}){% else %}Fellow Verified Tenants in El-Kabir Estate{% endif %}</strong>
+            <a href="{% url 'accounts:tenant_directory' %}" style="font-size: 12.5px;">See all tenants</a>
+        </div>
+        {% if co_tenants %}
+        <div class="compact-list">
+            {% for ct in co_tenants %}
+            <div class="compact-item">
+                <div>
+                    <strong>{{ ct.full_name }}</strong>
+                    <div style="font-size: 12.5px; color: var(--ink-muted);">{{ ct.residence_label }}</div>
+                </div>
+                <span class="mono" style="font-size: 13px;">{{ ct.phone_number }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif estate_tenants_preview %}
+        <div class="compact-list">
+            {% for et in estate_tenants_preview|slice:":4" %}
+            <div class="compact-item">
+                <div>
+                    <strong>{{ et.full_name }}</strong>
+                    <div style="font-size: 12.5px; color: var(--ink-muted);">{{ et.residence_label }}{% if et.landlord_name %} · Landlord: {{ et.landlord_name }}{% endif %}</div>
+                </div>
+                <span class="mono" style="font-size: 13px;">{{ et.phone_number }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin: 0; font-size: 13px; color: var(--ink-muted);">No other verified tenants recorded yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% elif linked_tenants or request.user.is_landlord_or_owner %}
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-header" style="margin-bottom: 10px;">
+        <h2 class="card-title">Tenants Registered on My Property</h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{% url 'accounts:profile' %}" class="btn btn-primary btn-sm">Manage Rooms &amp; Profile</a>
+        </div>
+    </div>
+    {% if linked_tenants %}
+    <div class="compact-list">
+        {% for t in linked_tenants %}
+        <div class="compact-item">
+            <div>
+                <strong>{{ t.full_name }}</strong>
+                <div style="font-size: 13px; color: var(--ink-muted);">{{ t.residence_label }}{% if t.household_size %},
+                    {{ t.household_size }} in household{% endif %}</div>
+            </div>
+            <span class="mono" style="font-size: 13px;">{{ t.phone_number }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p style="margin: 0; font-size: 13.5px; color: var(--ink-muted);">No tenants registered on your property yet. Add or
+        manage available rooms in your profile so tenants can select them when registering.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if forwarded_to_me %}
+<div class="card" style="border-color: #93C5FD; background: #F8FBFF;">
+    <div class="card-header">
+        <h2 class="card-title">Funding Requests Forwarded to You for Financial Comment</h2>
+        <span class="badge badge-blue">{{ forwarded_to_me|length }} Assigned</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Committee</th>
+                    <th>Title</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fr in forwarded_to_me %}
+                <tr>
+                    <td class="mono">{{ fr.request_code }}</td>
+                    <td>{{ fr.committee.name }}</td>
+                    <td><strong>{{ fr.title }}</strong></td>
+                    <td class="tabular">₦{{ fr.amount_requested|floatformat:2|intcomma }}</td>
+                    <td><a href="{% url 'portal:funding_detail' fr.pk %}" class="btn btn-primary btn-sm">Review &amp;
+                            Comment</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if headed_committees %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Committee Head Workspace</h2>
+        <a href="{% url 'portal:funding_create' %}" class="btn btn-primary btn-sm">Submit Funding Request</a>
+    </div>
+    {% if committee_head_stats %}
+    <div class="stats-grid" style="margin-bottom: 16px;">
+        <div class="stat-card">
+            <div class="stat-label">Total Funding Requests</div>
+            <div class="stat-value">{{ committee_head_stats.total_requests }}</div>
+            <div class="stat-sub">Submitted by your committee</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Pending / In Review</div>
+            <div class="stat-value">{{ committee_head_stats.pending_requests }}</div>
+            <div class="stat-sub"><a href="{% url 'portal:funding_list' %}">Track status</a></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Approved Requests</div>
+            <div class="stat-value">{{ committee_head_stats.approved_requests }}</div>
+            <div class="stat-sub">₦{{ committee_head_stats.approved_total|floatformat:2|intcomma }} approved</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Returned / Rejected</div>
+            <div class="stat-value">{{ committee_head_stats.returned_or_rejected }}</div>
+            <div class="stat-sub">Review feedback &amp; resubmit</div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="grid-2">
+        {% for c in headed_committees %}
+        <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px;">
+                <strong>{{ c.name }} Committee</strong>
+                <div style="display: flex; gap: 6px;">
+                    <a href="{% url 'portal:committee_edit' c.slug %}" class="btn btn-secondary btn-sm">Update Info</a>
+                    <a href="{% url 'portal:committee_detail' c.slug %}" class="btn btn-secondary btn-sm">Open</a>
+                </div>
+            </div>
+            <div style="font-size: 13px; color: var(--ink-secondary);">{{ c.mandate|truncatewords:22 }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="grid-sidebar">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Latest Estate Notices &amp; Announcements</h2>
+                <a href="{% url 'portal:announcements' %}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            {% if announcements %}
+            <div style="display: grid; gap: 14px;">
+                {% for a in announcements %}
+                <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                        {% if a.is_pinned %}<span class="badge badge-estate">Pinned</span>{% endif %}
+                        <span class="badge badge-neutral">{{ a.get_category_display }}</span>
+                        {% if a.priority == 'urgent' %}<span class="badge badge-red">Urgent</span>{% elif a.priority == 'important' %}<span class="badge badge-amber">Important</span>{% endif %}
+                        <span style="font-size: 12px; color: var(--ink-muted);">{{ a.created_at|date:"d M Y" }}</span>
+                    </div>
+                    <strong style="display: block; margin-bottom: 4px;">{{ a.title }}</strong>
+                    <p style="margin: 0; font-size: 13.75px; color: var(--ink-secondary);">{{ a.body|truncatewords:28 }}
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--ink-muted); margin: 0;">No notices published yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Where Estate Money Is Used (Committee Spending)</h2>
+                <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary btn-sm">All Budgets &amp;
+                    Spending</a>
+            </div>
+            <div class="stats-grid" style="margin-bottom: 14px;">
+                <div class="stat-card">
+                    <div class="stat-label">Approved Budgets</div>
+                    <div class="stat-value">₦{{ approved_funding_total|floatformat:2|intcomma }}</div>
+                    <div class="stat-sub">Authorized committee projects</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Utilized / Spent</div>
+                    <div class="stat-value">₦{{ approved_spent_total|floatformat:2|intcomma }}</div>
+                    <div class="stat-sub">Recorded expenditures</div>
+                </div>
+            </div>
+            {% if recent_spending_updates %}
+            <div
+                style="font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 8px;">
+                Recent Itemized Expenditures</div>
+            <div class="compact-list" style="margin-bottom: 14px;">
+                {% for sp in recent_spending_updates %}
+                <div class="compact-item" style="align-items: flex-start;">
+                    <div>
+                        <strong>{{ sp.title }}</strong>
+                        <div style="font-size: 12.5px; color: var(--ink-secondary);">
+                            {{ sp.funding_request.committee.name }} Committee · {{ sp.funding_request.title }}
+                        </div>
+                        <div style="font-size: 12px; color: var(--ink-muted);">
+                            {{ sp.spent_date|date:"d M Y" }}{% if sp.vendor_or_payee %} · Vendor: {{ sp.vendor_or_payee }}{% endif %}
+                        </div>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <strong class="tabular">₦{{ sp.amount_spent|floatformat:2|intcomma }}</strong>
+                        <div><a href="{% url 'portal:funding_detail' sp.funding_request.pk %}"
+                                style="font-size: 12px;">Details</a></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if approved_funding_projects %}
+            <div
+                style="font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 8px;">
+                Approved Committee Projects</div>
+            <div class="compact-list">
+                {% for fr in approved_funding_projects %}
+                <div class="compact-item">
+                    <div>
+                        <strong>{{ fr.title }}</strong>
+                        <div style="font-size: 12.5px; color: var(--ink-muted);">{{ fr.committee.name }} · Approved: ₦{{ fr.amount_approved|default:fr.amount_requested|floatformat:2|intcomma }} · Spent: ₦{{ fr.total_spent|floatformat:2|intcomma }}</div>
+                    </div>
+                    <a href="{% url 'portal:funding_detail' fr.pk %}" class="btn btn-secondary btn-sm">Open</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% elif not recent_spending_updates %}
+            <p style="color: var(--ink-muted); margin: 0;">No approved committee budgets or spending updates published
+                yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Estate Committees &amp; Activities</h2>
+                <a href="{% url 'portal:committees' %}" class="btn btn-secondary btn-sm">All Committees</a>
+            </div>
+            {% if committees_overview %}
+            <div class="grid-2">
+                {% for c in committees_overview %}
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
+                        <strong>{{ c.name }}</strong>
+                        <a href="{% url 'portal:committee_detail' c.slug %}" class="btn btn-secondary btn-sm">View</a>
+                    </div>
+                    <div style="font-size: 12.5px; color: var(--ink-muted); margin-bottom: 4px;">
+                        Head: {% if c.head %}{{ c.head.full_name }}{% else %}Unassigned{% endif %}
+                    </div>
+                    <div style="font-size: 13px; color: var(--ink-secondary);">
+                        {% if c.status_update %}{{ c.status_update|truncatewords:16 }}{% else %}{{ c.mandate|truncatewords:16 }}{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--ink-muted); margin: 0;">No estate committees configured yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Upcoming Activities</h2>
+                <a href="{% url 'portal:announcements' %}?category=activity" class="btn btn-secondary btn-sm">All
+                    Events</a>
+            </div>
+            {% if upcoming_activities %}
+            <div style="display: grid; gap: 12px;">
+                {% for ev in upcoming_activities %}
+                <div style="background: var(--bg-canvas); border-radius: var(--radius-md); padding: 12px;">
+                    <strong>{{ ev.title }}</strong>
+                    {% if ev.event_date %}
+                    <div style="font-size: 13px; color: var(--brand-primary); font-weight: 600; margin-top: 2px;">
+                        {{ ev.event_date|date:"D, d M Y, H:i" }}
+                    </div>
+                    {% endif %}
+                    {% if ev.event_location %}
+                    <div style="font-size: 12.5px; color: var(--ink-secondary);">Venue: {{ ev.event_location }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--ink-muted); margin: 0;">No upcoming estate activities scheduled.</p>
+            {% endif %}
+        </div>
+
+        {% if recent_audit %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent Audit Activity</h2>
+                <a href="{% url 'portal:audit_trail' %}" class="btn btn-secondary btn-sm">Full Log</a>
+            </div>
+            <div class="timeline">
+                {% for log in recent_audit %}
+                <div class="timeline-item">
+                    <div style="font-size: 13px; font-weight: 600;">{{ log.summary }}</div>
+                    <div style="font-size: 12.5px; color: var(--ink-muted);">
+                        {{ log.actor_name }}, {{ log.created_at|date:"d M Y, H:i" }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">What you can do on this portal</h2>
+                <span class="badge badge-neutral">{{ request.user.get_property_relationship_display }}</span>
+            </div>
+            <div class="compact-list" style="font-size: 13.5px;">
+                <div class="compact-item">
+                    <div><strong>Estate Tenants Directory</strong></div>
+                    <a href="{% url 'accounts:tenant_directory' %}" class="btn btn-secondary btn-sm">View tenants</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Estate Committees</strong></div>
+                    <a href="{% url 'portal:committees' %}" class="btn btn-secondary btn-sm">Committees</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Notices &amp; Activities</strong></div>
+                    <a href="{% url 'portal:announcements' %}" class="btn btn-secondary btn-sm">Activities</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Committee Budgets &amp; Spending</strong></div>
+                    <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary btn-sm">View spending</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Community Chatroom</strong></div>
+                    <a href="{% url 'portal:chatroom' %}" class="btn btn-secondary btn-sm">Open</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Estate Dues &amp; Receipts</strong></div>
+                    <a href="{% url 'payments:payment_center' %}" class="btn btn-secondary btn-sm">Pay dues</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Residence &amp; Household Record</strong></div>
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-sm">Update</a>
+                </div>
+                <div class="compact-item">
+                    <div><strong>Enquiries &amp; Guidelines</strong></div>
+                    <div style="display: flex; gap: 6px;">
+                        <a href="{% url 'portal:enquiries' %}" class="btn btn-secondary btn-sm">Enquiries</a>
+                        <a href="{% url 'portal:guidelines' %}" class="btn btn-secondary btn-sm">Guidelines</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Estate Desks &amp; Emergency Contacts</h2>
+                <a href="{% url 'portal:committees' %}" class="btn btn-secondary btn-sm">Committees</a>
+            </div>
+            <div class="compact-list" style="font-size: 13.5px;">
+                <div class="compact-item">
+                    <div>
+                        <strong>Main Gatehouse &amp; Security Desk</strong>
+                        <div style="color: var(--ink-muted);">Visitor verification, patrol response, gate emergencies
+                        </div>
+                    </div>
+                    <span class="mono">{{ portal_settings.security_desk_phone|default:"08030000030" }}</span>
+                </div>
+                <div class="compact-item">
+                    <div>
+                        <strong>Security Committee Head</strong>
+                        <div style="color: var(--ink-muted);">Estate security coordination</div>
+                    </div>
+                    <span class="mono">{{ portal_settings.security_committee_phone|default:"08030000018" }}</span>
+                </div>
+                <div class="compact-item">
+                    <div>
+                        <strong>Estate Chairman</strong>
+                        <div style="color: var(--ink-muted);">Executive oversight &amp; appeals</div>
+                    </div>
+                    <span class="mono">{{ portal_settings.chairman_phone|default:"08030000002" }}</span>
+                </div>
+                <div class="compact-item">
+                    <div>
+                        <strong>Estate Secretariat</strong>
+                        <div style="color: var(--ink-muted);">Membership, dues, and general notices</div>
+                    </div>
+                    <span class="mono">{{ portal_settings.secretariat_phone|default:"08030000001" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

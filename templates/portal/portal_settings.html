@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Portal Settings &amp; Governance · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Portal Settings &amp; Governance</h1>
+        <p>Configure estate contact desks, financial approval authority notes, and published payment fee disclosures.</p>
+    </div>
+    <a href="{% url 'portal:dashboard' %}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="card" style="max-width: 760px;">
+    <div class="card-header">
+        <h2 class="card-title">Estate Configuration</h2>
+        <span class="badge {% if is_super %}badge-green{% else %}badge-neutral{% endif %}">
+            {% if is_super %}Editable by Super Admin{% else %}Read-Only View{% endif %}
+        </span>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="form-error">{{ field.errors|join:", " }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        {% if is_super %}
+            <button type="submit" class="btn btn-primary" data-confirm="Save updated portal settings and governance configuration?">Save Portal Settings</button>
+        {% else %}
+            <p style="margin: 0; font-size: 13px; color: var(--ink-muted);">Only a Super Admin can modify estate-wide portal settings.</p>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

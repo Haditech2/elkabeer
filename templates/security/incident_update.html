@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Update {{ incident.incident_code }} - El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Update Security Incident {{ incident.incident_code }}</h1>
+        <p>{{ incident.location }}, reported by {{ incident.reported_by.full_name }} on {{ incident.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+    <a href="{% url 'security:incidents' %}" class="btn btn-secondary btn-sm">Back to logbook</a>
+</div>
+
+<div class="card" style="max-width: 700px;">
+    <div style="background: var(--bg-canvas); padding: 14px; border-radius: var(--r-md); margin-bottom: 18px;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--ink-muted);">{{ incident.get_category_display }}</div>
+        <h2 style="margin: 4px 0 8px; font-size: 1.15rem;">{{ incident.title }}</h2>
+        <p style="margin: 0; white-space: pre-line;">{{ incident.description }}</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                {{ form.status }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Severity</label>
+                {{ form.severity }}
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Resolution / Action Taken</label>
+            {{ form.resolution_notes }}
+        </div>
+        <button type="submit" class="btn btn-primary">Save incident update</button>
+    </form>
+</div>
+{% endblock %}

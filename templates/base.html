@@ -1,0 +1,525 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#144D32">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="El-Kabir Estate">
+    <title>{% block title %}El-Kabir Police Housing Estate Portal{% endblock %}</title>
+    <link rel="manifest" href="{% url 'portal:pwa_manifest' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'icons/icon-180.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'icons/icon-192.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=20261222c">
+</head>
+<body>
+<div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+<div class="app-shell" id="appShell">
+    <aside class="sidebar" id="portalSidebar">
+        <div class="sidebar-header">
+            <a href="{% url 'portal:dashboard' %}" class="sidebar-org-pill" title="El-Kabir Police Housing Estate">
+                <span class="sidebar-org-left">
+                    <span class="sidebar-logo">EK</span>
+                    <span class="sidebar-title">
+                        <strong>El-Kabir Estate</strong>
+                    </span>
+                </span>
+                <svg class="sidebar-org-caret" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Primary Navigation">
+            <a href="{% url 'portal:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" data-tooltip="Overview">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span class="nav-link-text">Overview</span>
+                </span>
+            </a>
+
+            <a href="{% url 'portal:notifications' %}" class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" data-tooltip="Notifications">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span class="nav-link-text">Notifications</span>
+                </span>
+                {% if unread_notifications_count %}
+                    <span class="nav-count">{{ unread_notifications_count }}</span>
+                    <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'portal:chatroom' %}" class="nav-link {% if 'chat' in request.resolver_match.url_name %}active{% endif %}" data-tooltip="Community Chatroom">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    <span class="nav-link-text">Community Chatroom</span>
+                </span>
+            </a>
+
+            <a href="{% url 'portal:announcements' %}" class="nav-link {% if 'announcement' in request.resolver_match.url_name %}active{% endif %}" data-tooltip="Notices &amp; Activities">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    <span class="nav-link-text">Notices &amp; Activities</span>
+                </span>
+            </a>
+
+            <a href="{% url 'payments:payment_center' %}" class="nav-link {% if request.resolver_match.app_name == 'payments' and request.resolver_match.url_name != 'reconcile_list' %}active{% endif %}" data-tooltip="Payments &amp; Receipts">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span class="nav-link-text">Payments &amp; Receipts</span>
+                </span>
+            </a>
+
+            <a href="{% url 'portal:committees' %}" class="nav-link {% if 'committee' in request.resolver_match.url_name %}active{% endif %}" data-tooltip="Committees">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span class="nav-link-text">Committees</span>
+                </span>
+            </a>
+
+            <a href="{% url 'portal:enquiries' %}" class="nav-link {% if 'enquir' in request.resolver_match.url_name %}active{% endif %}" data-tooltip="Enquiries &amp; Issues">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <span class="nav-link-text">Enquiries &amp; Issues</span>
+                </span>
+                {% if open_enquiries_count %}
+                    <span class="nav-count">{{ open_enquiries_count }}</span>
+                    <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'accounts:profile' %}" class="nav-link {% if request.resolver_match.url_name in 'profile change_password' %}active{% endif %}" data-tooltip="My Residence">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="nav-link-text">My Residence</span>
+                </span>
+            </a>
+
+            <a href="{% url 'accounts:tenant_directory' %}" class="nav-link {% if request.resolver_match.url_name == 'tenant_directory' %}active{% endif %}" data-tooltip="Estate Tenants">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span class="nav-link-text">Estate Tenants</span>
+                </span>
+            </a>
+
+            <div class="nav-group-label">{% if request.user.is_estate_admin or request.user.can_review_finances or request.user.headed_committees.exists %}Committee &amp; Finance{% else %}Estate Transparency{% endif %}</div>
+            <a href="{% url 'portal:funding_list' %}" class="nav-link {% if 'funding' in request.resolver_match.url_name %}active{% endif %}" data-tooltip="{% if request.user.is_estate_admin or request.user.can_review_finances or request.user.headed_committees.exists %}Committee Funding{% else %}Budgets &amp; Spending{% endif %}">
+                <span class="nav-link-inner">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span class="nav-link-text">{% if request.user.is_estate_admin or request.user.can_review_finances or request.user.headed_committees.exists %}Committee Funding{% else %}Budgets &amp; Spending{% endif %}</span>
+                </span>
+                {% if assigned_funding_count %}
+                    <span class="nav-count">{{ assigned_funding_count }}</span>
+                    <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                {% elif pending_funding_count and request.user.is_estate_admin %}
+                    <span class="nav-count">{{ pending_funding_count }}</span>
+                    <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                {% endif %}
+            </a>
+
+            {% if request.user.can_review_finances %}
+                <a href="{% url 'payments:reconcile_list' %}" class="nav-link {% if request.resolver_match.url_name == 'reconcile_list' %}active{% endif %}" data-tooltip="Payment Reconciliation">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        <span class="nav-link-text">Payment Reconciliation</span>
+                    </span>
+                    {% if unreconciled_payments_count %}
+                        <span class="nav-count">{{ unreconciled_payments_count }}</span>
+                        <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                    {% endif %}
+                </a>
+            {% endif %}
+
+            {% if can_verify_gate %}
+                <div class="nav-group-label">Security Operations</div>
+                <a href="{% url 'security:dashboard' %}" class="nav-link {% if request.resolver_match.app_name == 'security' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}" data-tooltip="Security Console">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span class="nav-link-text">Security Console</span>
+                    </span>
+                </a>
+                <a href="{% url 'security:resident_lookup' %}" class="nav-link {% if request.resolver_match.url_name == 'resident_lookup' %}active{% endif %}" data-tooltip="Resident Gate Lookup">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <span class="nav-link-text">Resident Gate Lookup</span>
+                    </span>
+                </a>
+                <a href="{% url 'security:incidents' %}" class="nav-link {% if 'incident' in request.resolver_match.url_name %}active{% endif %}" data-tooltip="Security Incidents">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <span class="nav-link-text">Security Incidents</span>
+                    </span>
+                    {% if open_security_incidents_count %}
+                        <span class="nav-count">{{ open_security_incidents_count }}</span>
+                        <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                    {% endif %}
+                </a>
+            {% endif %}
+
+            {% if request.user.is_estate_admin %}
+                <div class="nav-group-label">Administration</div>
+                <a href="{% url 'accounts:member_directory' %}" class="nav-link {% if request.resolver_match.url_name in 'member_directory manage_member create_member' %}active{% endif %}" data-tooltip="Members &amp; Approvals">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                        <span class="nav-link-text">Members &amp; Approvals</span>
+                    </span>
+                    {% if pending_members_count %}
+                        <span class="nav-count">{{ pending_members_count }}</span>
+                        <span class="nav-collapsed-dot" aria-hidden="true"></span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'accounts:property_registry' %}" class="nav-link {% if request.resolver_match.url_name == 'property_registry' %}active{% endif %}" data-tooltip="Property Registry">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span class="nav-link-text">Property Registry</span>
+                    </span>
+                </a>
+
+                <a href="{% url 'portal:audit_trail' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_trail' %}active{% endif %}" data-tooltip="Audit Trail">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        <span class="nav-link-text">Audit Trail</span>
+                    </span>
+                </a>
+
+                <a href="{% url 'portal:email_center' %}" class="nav-link {% if request.resolver_match.url_name == 'email_center' %}active{% endif %}" data-tooltip="Email Broadcast">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        <span class="nav-link-text">Email Broadcast</span>
+                    </span>
+                </a>
+            {% endif %}
+
+            <div class="sidebar-utility">
+                {% if request.user.is_estate_admin %}
+                    <a href="{% url 'portal:portal_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'portal_settings' %}active{% endif %}" data-tooltip="Portal Settings">
+                        <span class="nav-link-inner">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            <span class="nav-link-text">Portal Settings</span>
+                        </span>
+                    </a>
+                {% endif %}
+                <a href="{% url 'portal:mobile_app' %}" class="nav-link {% if request.resolver_match.url_name == 'mobile_app' %}active{% endif %}" data-tooltip="Mobile App">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                        <span class="nav-link-text">Mobile App</span>
+                    </span>
+                </a>
+                <a href="{% url 'portal:guidelines' %}" class="nav-link {% if request.resolver_match.url_name == 'guidelines' %}active{% endif %}" data-tooltip="Estate Guidelines">
+                    <span class="nav-link-inner">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <span class="nav-link-text">Estate Guidelines</span>
+                    </span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-profile">
+                <span class="sidebar-avatar" aria-hidden="true">{% if request.user.profile_photo %}<img src="{{ request.user.profile_photo.url }}" alt="{{ request.user.full_name }}" class="avatar-img">{% else %}{{ request.user.full_name|slice:":1"|upper }}{% endif %}</span>
+                <div class="sidebar-profile-text" style="min-width: 0;">
+                    <div class="sidebar-user-name">{{ request.user.full_name }}</div>
+                    <div class="sidebar-user-meta">{{ request.user.residence_label }}</div>
+                </div>
+            </div>
+            <form method="post" action="{% url 'accounts:logout' %}" class="btn-rail-signout-wrap">
+                {% csrf_token %}
+                <button type="submit" class="btn-rail-signout-icon" title="Sign out" aria-label="Sign out">
+                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span class="sr-only">Sign out</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="menu-toggle" id="menuToggleBtn" aria-expanded="false" onclick="toggleSidebar()">
+                    <svg style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    <span>Menu</span>
+                </button>
+                <span class="mobile-brand-pill">El-Kabir Estate</span>
+                <button type="button" class="desktop-collapse-btn" id="desktopCollapseBtn" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleDesktopRail()">
+                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <form method="get" action="{% if request.user.is_estate_admin %}{% url 'accounts:member_directory' %}{% elif can_verify_gate %}{% url 'security:resident_lookup' %}{% else %}{% url 'portal:announcements' %}{% endif %}" class="topbar-search" role="search">
+                    <svg style="width:15px;height:15px;color:var(--ink-muted);flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="search" name="q" placeholder="{% if request.user.is_estate_admin %}Search members, streets, phone...{% elif can_verify_gate %}Lookup resident or street...{% else %}Search estate notices...{% endif %}" aria-label="Quick search">
+                    <span class="topbar-search-kbd">/</span>
+                </form>
+                <div class="topbar-context">
+                    <strong>{{ request.user.residence_label }}</strong>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <a href="{% url 'portal:notifications' %}" class="btn btn-secondary btn-sm" aria-label="Notifications">
+                    <svg style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span class="topbar-notif-label">Notifications</span>{% if unread_notifications_count %} <span class="badge badge-gold" style="padding:1px 7px;">{{ unread_notifications_count }}</span>{% endif %}
+                </a>
+
+                <div class="profile-menu-wrap">
+                    <button type="button" class="profile-trigger" id="profileMenuBtn" aria-expanded="false" onclick="toggleProfileMenu()">
+                        <span class="profile-trigger-avatar">{% if request.user.profile_photo %}<img src="{{ request.user.profile_photo.url }}" alt="{{ request.user.full_name }}" class="avatar-img">{% else %}{{ request.user.full_name|slice:":1"|upper }}{% endif %}</span>
+                        <span class="profile-trigger-role">{{ request.user.role_summary }}</span>
+                    </button>
+                    <div class="profile-dropdown" id="profileDropdown" role="menu">
+                        <a href="{% url 'accounts:profile' %}" role="menuitem">My residence profile</a>
+                        <a href="{% url 'accounts:change_password' %}" role="menuitem">Change password</a>
+                        <a href="{% url 'portal:mobile_app' %}" role="menuitem">Mobile app (iOS &amp; Android)</a>
+                        {% if android_apk_info and android_apk_info.available %}
+                            <a href="{% url 'portal:download_android_apk' %}" role="menuitem">Download Android APK ({{ android_apk_info.size_label }})</a>
+                        {% endif %}
+                        {% if ios_profile_info and ios_profile_info.available %}
+                            <a href="{% url 'portal:download_ios_profile' %}" role="menuitem">Download iPhone App Profile (.mobileconfig)</a>
+                        {% endif %}
+                        <a href="{% url 'portal:guidelines' %}" role="menuitem">Estate guidelines</a>
+                        <a href="{% url 'portal:notifications' %}" role="menuitem">Notifications</a>
+                        <hr style="border:none;border-top:1px solid var(--hairline);margin:4px 0;">
+                        <form method="post" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" role="menuitem" style="color:var(--danger-ink);">Sign out</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="page-content" id="main-content">
+            <div class="portal-nav-skeleton" id="portalNavSkeleton" aria-hidden="true">
+                <div class="portal-skeleton-between">
+                    <div class="portal-skeleton-stack" style="flex: 1; max-width: 420px;">
+                        <span class="portal-skeleton-line is-title w-70"></span>
+                        <span class="portal-skeleton-line w-90"></span>
+                    </div>
+                    <span class="portal-skeleton-btn"></span>
+                </div>
+                <div class="portal-skeleton-kpis">
+                    <div class="portal-skeleton-card portal-skeleton-stack">
+                        <span class="portal-skeleton-line w-60"></span>
+                        <span class="portal-skeleton-line is-kpi w-40"></span>
+                    </div>
+                    <div class="portal-skeleton-card portal-skeleton-stack">
+                        <span class="portal-skeleton-line w-70"></span>
+                        <span class="portal-skeleton-line is-kpi w-50"></span>
+                    </div>
+                    <div class="portal-skeleton-card portal-skeleton-stack">
+                        <span class="portal-skeleton-line w-60"></span>
+                        <span class="portal-skeleton-line is-kpi w-40"></span>
+                    </div>
+                    <div class="portal-skeleton-card portal-skeleton-stack">
+                        <span class="portal-skeleton-line w-70"></span>
+                        <span class="portal-skeleton-line is-kpi w-50"></span>
+                    </div>
+                </div>
+                <div class="portal-skeleton-card portal-skeleton-stack">
+                    <div class="portal-skeleton-between">
+                        <span class="portal-skeleton-line is-title w-30"></span>
+                        <span class="portal-skeleton-pill"></span>
+                    </div>
+                    <div class="portal-skeleton-table-row">
+                        <span class="portal-skeleton-line w-80"></span>
+                        <span class="portal-skeleton-line w-60"></span>
+                        <span class="portal-skeleton-line w-70"></span>
+                        <span class="portal-skeleton-pill"></span>
+                    </div>
+                    <div class="portal-skeleton-table-row">
+                        <span class="portal-skeleton-line w-90"></span>
+                        <span class="portal-skeleton-line w-50"></span>
+                        <span class="portal-skeleton-line w-60"></span>
+                        <span class="portal-skeleton-pill"></span>
+                    </div>
+                    <div class="portal-skeleton-table-row">
+                        <span class="portal-skeleton-line w-70"></span>
+                        <span class="portal-skeleton-line w-70"></span>
+                        <span class="portal-skeleton-line w-50"></span>
+                        <span class="portal-skeleton-pill"></span>
+                    </div>
+                </div>
+            </div>
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}" role="status">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert-close" aria-label="Dismiss message" onclick="var a=this.parentElement;a.classList.add('is-dismissing');setTimeout(function(){a.remove();},220);">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if latest_unread_notifications and request.resolver_match.url_name != 'notifications' %}
+                {% with top_alert=latest_unread_notifications.0 %}
+                <div class="action-alert-bar" role="region" aria-label="Unread portal alerts" style="margin-bottom: 16px;">
+                    <div class="action-alert-lead">
+                        <span class="action-alert-dot" aria-hidden="true"></span>
+                        <div>
+                            <strong>{{ top_alert.title }}</strong>
+                            <span style="color: var(--ink-secondary); margin-left: 4px;">{{ top_alert.message }}</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; position: relative; z-index: 1;">
+                        {% if top_alert.link_url %}
+                            <a href="{% url 'portal:notification_open' top_alert.pk %}" class="btn btn-primary btn-sm">Open</a>
+                        {% endif %}
+                        <a href="{% url 'portal:notifications' %}" class="btn btn-secondary btn-sm">Alerts ({{ unread_notifications_count }})</a>
+                        <form method="post" action="{% url 'portal:notifications_mark_read' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-secondary btn-sm">Mark read</button>
+                        </form>
+                    </div>
+                </div>
+                {% endwith %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<!-- Mobile Bottom Navigation Bar -->
+<nav class="mobile-bottom-nav no-print" aria-label="Mobile quick navigation">
+    <a href="{% url 'portal:dashboard' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>Home</span>
+    </a>
+    <a href="{% url 'portal:chatroom' %}" class="mobile-nav-item {% if 'chat' in request.resolver_match.url_name %}active{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <span>Chat</span>
+    </a>
+    <a href="{% url 'payments:payment_center' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'payments' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span>Pay Dues</span>
+    </a>
+    <a href="{% if can_verify_gate %}{% url 'security:dashboard' %}{% else %}{% url 'portal:committees' %}{% endif %}" class="mobile-nav-item {% if can_verify_gate and request.resolver_match.app_name == 'security' or not can_verify_gate and 'committee' in request.resolver_match.url_name %}active{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>{% if can_verify_gate %}Security{% else %}Committees{% endif %}</span>
+    </a>
+    <button type="button" class="mobile-nav-item" onclick="toggleSidebar(true)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>More</span>
+    </button>
+</nav>
+
+<!-- Accessible In-App Confirmation Modal -->
+<div class="modal-backdrop" id="portalConfirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-dialog">
+        <h3 id="confirmModalTitle" style="margin: 0 0 8px; font-size: 1.1rem;">Confirm action</h3>
+        <p id="confirmModalBody" style="margin: 0 0 20px; color: var(--ink-secondary); font-size: 14px;">Are you sure you want to proceed?</p>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" id="confirmModalCancel">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="confirmModalProceed">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSidebar(forceState) {
+    const sidebar = document.getElementById('portalSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const btn = document.getElementById('menuToggleBtn');
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', nextOpen);
+    backdrop.classList.toggle('open', nextOpen);
+    if (btn) btn.setAttribute('aria-expanded', String(nextOpen));
+}
+
+function toggleDesktopRail() {
+    const shell = document.getElementById('appShell');
+    if (!shell) return;
+    shell.classList.toggle('sidebar-collapsed');
+    try {
+        localStorage.setItem('elkabeer_rail_collapsed', shell.classList.contains('sidebar-collapsed') ? '1' : '0');
+    } catch (e) {}
+}
+
+(function () {
+    try {
+        if (localStorage.getItem('elkabeer_rail_collapsed') === '1' && window.innerWidth > 960) {
+            document.getElementById('appShell').classList.add('sidebar-collapsed');
+        }
+    } catch (e) {}
+})();
+
+function toggleProfileMenu() {
+    const dd = document.getElementById('profileDropdown');
+    const btn = document.getElementById('profileMenuBtn');
+    if (!dd) return;
+    const isOpen = dd.classList.toggle('open');
+    if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+}
+
+document.addEventListener('click', function (e) {
+    const wrap = document.querySelector('.profile-menu-wrap');
+    const dd = document.getElementById('profileDropdown');
+    if (wrap && dd && !wrap.contains(e.target)) {
+        dd.classList.remove('open');
+    }
+});
+
+(function () {
+    const modal = document.getElementById('portalConfirmModal');
+    const bodyEl = document.getElementById('confirmModalBody');
+    const cancelBtn = document.getElementById('confirmModalCancel');
+    const proceedBtn = document.getElementById('confirmModalProceed');
+    let pendingForm = null;
+    let pendingSubmitter = null;
+
+    document.addEventListener('submit', function (e) {
+        const form = e.target;
+        const submitter = e.submitter || null;
+        const msg = (submitter && submitter.dataset && submitter.dataset.confirm) || (form && form.dataset ? form.dataset.confirm : '');
+        if (msg && !form.dataset.confirmed) {
+            e.preventDefault();
+            pendingForm = form;
+            pendingSubmitter = submitter;
+            if (bodyEl) bodyEl.textContent = msg;
+            if (modal) modal.classList.add('open');
+        }
+    });
+
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () {
+            pendingForm = null;
+            pendingSubmitter = null;
+            modal.classList.remove('open');
+        });
+    }
+    if (proceedBtn) {
+        proceedBtn.addEventListener('click', function () {
+            if (pendingForm) {
+                pendingForm.dataset.confirmed = '1';
+                modal.classList.remove('open');
+                if (typeof pendingForm.requestSubmit === 'function' && pendingSubmitter) {
+                    pendingForm.requestSubmit(pendingSubmitter);
+                } else {
+                    pendingForm.submit();
+                }
+            }
+        });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+            const searchInput = document.querySelector('.topbar-search input');
+            if (searchInput) {
+                e.preventDefault();
+                searchInput.focus();
+            }
+        }
+    });
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    }
+})();
+</script>
+{% block extra_js %}{% endblock %}
+<script src="{% static 'js/glass-motion.js' %}?v=20261222b"></script>
+</body>
+</html>

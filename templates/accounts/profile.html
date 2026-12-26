@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+{% block title %}My Residence Profile · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>My Profile &amp; Residence Record</h1>
+        <p>Keep your contact details, property relationship, and residence record up to date.</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <span class="badge badge-estate">{{ request.user.role_summary }}</span>
+        <a href="{% url 'accounts:change_password' %}" class="btn btn-secondary btn-sm">Change password</a>
+    </div>
+</div>
+
+<div class="grid-sidebar">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Edit Personal &amp; Property Details</h2>
+        </div>
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+            {% endif %}
+
+            <div class="profile-photo-uploader">
+                <div class="profile-photo-preview" id="profilePhotoPreview" aria-hidden="true">
+                    {% if request.user.profile_photo %}<img src="{{ request.user.profile_photo.url }}" alt="{{ request.user.full_name }}" class="avatar-img">{% else %}{{ request.user.full_name|slice:":1"|upper }}{% endif %}
+                </div>
+                <div class="profile-photo-controls">
+                    <label class="form-label" for="{{ form.profile_photo.id_for_label }}" style="margin-bottom: 4px;">{{ form.profile_photo.label }}</label>
+                    {{ form.profile_photo }}
+                    <div class="form-help">Upload a clear headshot (JPG, PNG, or WebP, max 5 MB). Used across your profile and estate directory.</div>
+                    {% if form.profile_photo.errors %}<div class="form-error">{{ form.profile_photo.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label class="form-label" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+                    {{ form.full_name }}
+                    {% if form.full_name.errors %}<div class="form-error">{{ form.full_name.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+                    {{ form.phone_number }}
+                    {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<div class="form-error">{{ form.email.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.street_name.id_for_label }}">{{ form.street_name.label }}</label>
+                    {{ form.street_name }}
+                    {% if form.street_name.errors %}<div class="form-error">{{ form.street_name.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.house_number.id_for_label }}">{{ form.house_number.label }}</label>
+                    {{ form.house_number }}
+                    {% if form.house_number.errors %}<div class="form-error">{{ form.house_number.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="form-group full">
+                    <label class="form-label" for="{{ form.property_relationship.id_for_label }}">{{ form.property_relationship.label }}</label>
+                    {{ form.property_relationship }}
+                    {% if form.property_relationship.errors %}<div class="form-error">{{ form.property_relationship.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="tenant-box" id="tenantLandlordBox" style="display: none;">
+                <div class="tenant-box-title">Landlord / Property Owner Details (for Tenants)</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.landlord_name.id_for_label }}">{{ form.landlord_name.label }}</label>
+                        {{ form.landlord_name }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.landlord_phone.id_for_label }}">{{ form.landlord_phone.label }}</label>
+                        {{ form.landlord_phone }}
+                    </div>
+                    <div class="form-group full" style="margin-bottom: 0;">
+                        <label class="form-label" for="{{ form.household_size.id_for_label }}">{{ form.household_size.label }}</label>
+                        {{ form.household_size }}
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Verification Status</h2>
+                <span class="badge badge-green">Approved</span>
+            </div>
+            <div style="display: grid; gap: 8px; font-size: 14px;">
+                <div><strong>Member Since:</strong> {{ request.user.date_joined|date:"d M Y" }}</div>
+                {% if request.user.approved_by %}
+                    <div><strong>Verified By:</strong> {{ request.user.approved_by.full_name }}</div>
+                {% endif %}
+                {% if request.user.approved_at %}
+                    <div><strong>Verified On:</strong> {{ request.user.approved_at|date:"d M Y, H:i" }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if request.user.property_relationship == 'tenant' %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Tenancy &amp; Landlord Record</h2>
+                    <span class="badge badge-neutral">Tenant</span>
+                </div>
+                <div style="display: grid; gap: 8px; font-size: 14px;">
+                    <div><strong>Property:</strong> {{ request.user.residence_label }}</div>
+                    {% if request.user.assigned_room %}
+                        <div><strong>Assigned Room / Unit:</strong> {{ request.user.assigned_room.room_name }}</div>
+                    {% endif %}
+                    <div><strong>Landlord Name:</strong> {{ request.user.landlord_name|default:"Not provided" }}</div>
+                    <div><strong>Landlord Contact:</strong> <span class="mono">{{ request.user.landlord_phone|default:"Not provided" }}</span></div>
+                    <div><strong>People in Household:</strong> {{ request.user.household_size|default:"Not specified" }}</div>
+                </div>
+                <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <strong style="font-size: 13.5px;">Co-Tenants on This Property</strong>
+                        <a href="{% url 'accounts:tenant_directory' %}" class="btn btn-secondary btn-sm">All Tenants</a>
+                    </div>
+                    {% if co_tenants %}
+                        <div class="compact-list">
+                            {% for ct in co_tenants %}
+                                <div class="compact-item">
+                                    <div>
+                                        <strong>{{ ct.full_name }}</strong>
+                                        <div style="font-size: 12.5px; color: var(--ink-muted);">{{ ct.residence_label }}</div>
+                                    </div>
+                                    <span class="mono" style="font-size: 12.5px;">{{ ct.phone_number }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="margin: 0; font-size: 13px; color: var(--ink-muted);">No other tenants currently registered under this house or landlord.</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if request.user.is_landlord_or_owner %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">My Property Rooms &amp; Available Units</h2>
+                    <span class="badge badge-estate">{{ my_rooms|length }} room{{ my_rooms|length|pluralize }}</span>
+                </div>
+                <p style="margin: 0 0 12px; font-size: 13px; color: var(--ink-secondary);">
+                    Rooms marked as available can be selected directly by new tenants when registering on the portal.
+                </p>
+                {% if my_rooms %}
+                    <div class="compact-list" style="margin-bottom: 16px;">
+                        {% for rm in my_rooms %}
+                            <div class="compact-item" style="align-items: flex-start; gap: 10px;">
+                                <div>
+                                    <strong>{{ rm.room_name }}</strong>
+                                    {% if rm.description %}<span style="font-size: 12.5px; color: var(--ink-muted);">· {{ rm.description }}</span>{% endif %}
+                                    <div style="font-size: 12.5px; color: var(--ink-muted);">House {{ rm.house_number }}, {{ rm.street_name }}</div>
+                                    {% if rm.active_tenant %}
+                                        <div style="font-size: 12.5px; color: var(--ink-secondary); margin-top: 2px;">
+                                            Tenant: <strong>{{ rm.active_tenant.full_name }}</strong> ({{ rm.active_tenant.phone_number }})
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    {% if rm.is_truly_available %}
+                                        <span class="badge badge-green">Available</span>
+                                    {% elif rm.active_tenant %}
+                                        <span class="badge badge-amber">Occupied</span>
+                                    {% else %}
+                                        <span class="badge badge-neutral">Unavailable</span>
+                                    {% endif %}
+                                    {% if not rm.active_tenant %}
+                                        <form method="post" action="{% url 'accounts:room_toggle' rm.pk %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-secondary btn-sm">{% if rm.is_available %}Mark Unavailable{% else %}Make Available{% endif %}</button>
+                                        </form>
+                                        <form method="post" action="{% url 'accounts:room_delete' rm.pk %}" data-confirm="Remove room {{ rm.room_name }}?">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-danger-outline btn-sm">Remove</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if room_form %}
+                    <form method="post" action="{% url 'accounts:room_create' %}" style="padding-top: 12px; border-top: 1px solid var(--hairline);">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'accounts:profile' %}">
+                        <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Add New Room / Unit</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="{{ room_form.room_name.id_for_label }}">{{ room_form.room_name.label }} *</label>
+                                {{ room_form.room_name }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="{{ room_form.description.id_for_label }}">{{ room_form.description.label }}</label>
+                                {{ room_form.description }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="{{ room_form.street_name.id_for_label }}">{{ room_form.street_name.label }}</label>
+                                {{ room_form.street_name }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="{{ room_form.house_number.id_for_label }}">{{ room_form.house_number.label }}</label>
+                                {{ room_form.house_number }}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-row">{{ room_form.is_available }} {{ room_form.is_available.label }}</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Add Room</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if linked_tenants %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Registered Tenants on Your Property</h2>
+                </div>
+                <div class="compact-list">
+                    {% for t in linked_tenants %}
+                        <div class="compact-item">
+                            <div>
+                                <strong>{{ t.full_name }}</strong>
+                                <div style="font-size: 13px; color: var(--ink-muted);">{{ t.residence_label }}{% if t.household_size %}, {{ t.household_size }} in household{% endif %}</div>
+                            </div>
+                            <span class="mono" style="font-size: 13px;">{{ t.phone_number }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if headed_committees %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">My Assigned Committees</h2>
+                </div>
+                <div style="display: grid; gap: 10px;">
+                    {% for c in headed_committees %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                            <div>
+                                <strong>{{ c.name }} Committee</strong>
+                                <div style="font-size: 12.5px; color: var(--ink-muted);">{{ c.meeting_schedule|default:"Schedule not set" }}</div>
+                            </div>
+                            <a href="{% url 'portal:committee_detail' c.slug %}" class="btn btn-secondary btn-sm">Open</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if android_apk_info and android_apk_info.available or ios_profile_info and ios_profile_info.available %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Mobile App (Android &amp; iPhone)</h2>
+                    {% if android_apk_info and android_apk_info.available %}
+                        <span class="badge badge-green">v{{ android_apk_info.version }} · {{ android_apk_info.size_label }}</span>
+                    {% else %}
+                        <span class="badge badge-green">iOS &amp; Android</span>
+                    {% endif %}
+                </div>
+                <p style="margin: 0 0 10px; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5;">
+                    Download the signed Android <strong>.apk</strong> package or install our iPhone Home Screen Web Clip profile (<strong>.mobileconfig</strong>) directly from your logged-in account.
+                </p>
+                {% if android_apk_info and android_apk_info.server_origin %}
+                    <div style="font-size: 12.5px; margin-bottom: 12px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-subtle); border: 1px solid var(--hairline);">
+                        <strong>Portal URL:</strong> <span class="mono">{{ android_apk_info.server_origin }}</span>
+                    </div>
+                {% endif %}
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    {% if android_apk_info and android_apk_info.available %}
+                        <a href="{% url 'portal:download_android_apk' %}" class="btn btn-primary btn-sm">Download Android APK</a>
+                    {% endif %}
+                    {% if ios_profile_info and ios_profile_info.available %}
+                        <a href="{% url 'portal:download_ios_profile' %}" class="btn btn-secondary btn-sm">Download iPhone Profile (.mobileconfig)</a>
+                    {% endif %}
+                    <a href="{% url 'portal:mobile_app' %}" class="btn btn-secondary btn-sm">Open Mobile Web App</a>
+                </div>
+                <p style="margin: 10px 0 0; font-size: 12px; color: var(--ink-muted); line-height: 1.45;">
+                    iPhone tip: Open in <strong>Safari</strong> and tap <em>Share → Add to Home Screen</em>, or download the <code>.mobileconfig</code> profile and install it in <em>Settings → Profile Downloaded</em>.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const relSelect = document.getElementById('id_property_relationship');
+    const tenantBox = document.getElementById('tenantLandlordBox');
+    function syncTenantBox() {
+        if (!relSelect || !tenantBox) return;
+        tenantBox.style.display = relSelect.value === 'tenant' ? 'block' : 'none';
+    }
+    if (relSelect) {
+        relSelect.addEventListener('change', syncTenantBox);
+        syncTenantBox();
+    }
+    const photoInput = document.getElementById('{{ form.profile_photo.id_for_label }}');
+    const photoPreview = document.getElementById('profilePhotoPreview');
+    if (photoInput && photoPreview) {
+        photoInput.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                photoPreview.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = ev.target.result;
+                img.alt = 'Profile photo preview';
+                img.className = 'avatar-img';
+                photoPreview.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+})();
+</script>
+{% endblock %}

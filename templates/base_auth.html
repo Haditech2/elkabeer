@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0F3D27">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="El-Kabir Estate">
+    <title>{% block title %}El-Kabir Police Housing Estate Portal{% endblock %}</title>
+    <link rel="manifest" href="{% url 'portal:pwa_manifest' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'icons/icon-180.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'icons/icon-192.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=20261222c">
+</head>
+
+<body class="auth-body">
+    <a class="skip-link" href="#auth-main">Skip to content</a>
+    <div class="auth-stage">
+        <div class="auth-frame {% block auth_shell_class %}{% endblock %}" id="authShell" data-auth-mode="{% block auth_mode %}login{% endblock %}">
+            <aside class="auth-showcase" aria-label="El-Kabir Police Housing Estate, Keffi">
+                <img src="{% static 'images/el-kabir-gate.jpg' %}"
+                    alt="Main gatehouse of El-Kabir Police Housing Estate, Keffi"
+                    class="auth-showcase-photo">
+                <div class="auth-showcase-scrim" aria-hidden="true"></div>
+
+                <div class="auth-showcase-content">
+                    <div class="auth-brand-mark">
+                        <span class="auth-crest">EK</span>
+                        <div>
+                            <div class="auth-brand-name">El-Kabir Police Housing Estate</div>
+                            <div class="auth-brand-loc">Keffi, Nasarawa State</div>
+                        </div>
+                    </div>
+
+                    <div class="auth-showcase-body">
+                        <div class="auth-showcase-tag">{% block auth_eyebrow %}Resident &amp; Landlord Portal{% endblock %}</div>
+                        <h1 class="auth-showcase-title">{% block auth_headline %}Welcome back to your estate community.{% endblock %}</h1>
+                        <p class="auth-showcase-copy">{% block auth_copy %}Stay connected with estate notices, pay dues with instant QR receipts, and follow committee activities and spending.{% endblock %}</p>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="auth-form-panel" id="auth-main">
+                <div class="auth-form-inner {% block auth_card_class %}{% endblock %}">
+                    {% block auth_switcher %}{% endblock %}
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags|default:'info' }}" role="status">
+                                <span>{{ message }}</span>
+                                <button type="button" class="alert-close" aria-label="Dismiss message"
+                                    onclick="var a=this.parentElement;a.classList.add('is-dismissing');setTimeout(function(){a.remove();},220);">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+
+        {% block auth_below_card %}{% endblock %}
+    </div>
+
+    {% block extra_js %}{% endblock %}
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { });
+        }
+    </script>
+    <script src="{% static 'js/glass-motion.js' %}?v=20261222b"></script>
+</body>
+
+</html>

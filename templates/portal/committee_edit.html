@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Update {{ committee.name }} Committee · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Update {{ committee.name }} Committee</h1>
+        <p>Keep committee mandate, meeting times, and resident updates accurate.</p>
+    </div>
+    <a href="{% url 'portal:committee_detail' committee.slug %}" class="btn btn-secondary">Back to Committee</a>
+</div>
+
+<div class="card" style="max-width: 720px;">
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+                {% if field.errors %}<div class="form-error">{{ field.errors|join:", " }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Save Committee Information</button>
+    </form>
+</div>
+{% endblock %}

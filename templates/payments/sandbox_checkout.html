@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Paystack Checkout · {{ payment.reference }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Online Payment Checkout</h1>
+        <p>Paystack Sandbox Gateway. No card details are stored by the El-Kabir Estate Portal.</p>
+    </div>
+    <a href="{% url 'payments:payment_center' %}" class="btn btn-secondary">Cancel &amp; Return</a>
+</div>
+
+<div class="card" style="max-width: 560px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 18px;">
+        <div>
+            <div style="font-size: 13px; color: var(--ink-muted); font-weight: 600;">Merchant</div>
+            <strong>El-Kabir Police Housing Estate, Keffi</strong>
+        </div>
+        <span class="badge badge-blue">Paystack Sandbox</span>
+    </div>
+
+    <div style="background: var(--bg-canvas); border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px; display: grid; gap: 8px; font-size: 14px;">
+        <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--ink-secondary);">Payment Purpose</span>
+            <strong>{{ payment.charge.title }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--ink-secondary);">Payer &amp; Residence</span>
+            <span>{{ payment.member.full_name }} ({{ payment.member.residence_label }})</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--ink-secondary);">Transaction Reference</span>
+            <span class="mono">{{ payment.reference }}</span>
+        </div>
+        <hr style="border: none; border-top: 1px solid var(--border-color); margin: 4px 0;">
+        <div style="display: flex; justify-content: space-between;">
+            <span>Estate Charge Amount</span>
+            <span class="tabular">₦{{ payment.base_amount|floatformat:2|intcomma }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>Paystack Processing Fee (1.5% + ₦100, waived &lt; ₦2,500)</span>
+            <span class="tabular">₦{{ payment.gateway_fee|floatformat:2|intcomma }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; color: var(--brand-primary); padding-top: 6px;">
+            <span>Total Due</span>
+            <span class="tabular">₦{{ payment.total_amount|floatformat:2|intcomma }}</span>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label" for="channelSelect">Select Payment Channel</label>
+            <select name="channel" id="channelSelect" class="form-select">
+                <option value="card">Debit / Credit Card (Tokenized Hosted Checkout)</option>
+                <option value="bank_transfer">Bank Transfer (Virtual Account)</option>
+                <option value="ussd">USSD Banking (*737# / Bank USSD)</option>
+            </select>
+            <div class="form-help">
+                In production, Paystack collects payment credentials directly on Paystack's PCI-DSS servers. The estate portal stores only the masked reference.
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" name="outcome" value="success" class="btn btn-primary" style="flex: 2;">
+                Authorize &amp; Pay ₦{{ payment.total_amount|floatformat:2|intcomma }}
+            </button>
+            <button type="submit" name="outcome" value="failed" class="btn btn-danger-outline" style="flex: 1;">
+                Cancel Payment
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

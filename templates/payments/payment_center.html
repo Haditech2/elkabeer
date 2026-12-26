@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Payments &amp; Receipts · El-Kabir Estate{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Estate Payments &amp; Receipts</h1>
+        <p>View approved estate dues and levies, pay securely via {{ service_name }}, and download official receipts.
+        </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="{% url 'payments:verify_receipt' %}" class="btn btn-secondary btn-sm">Verify receipt</a>
+        {% if request.user.can_review_finances %}
+        <a href="{% url 'payments:reconcile_list' %}" class="btn btn-secondary btn-sm">Payment reconciliation &amp;
+            charges</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Outstanding Charges</div>
+        <div class="stat-value">₦{{ outstanding_total|floatformat:2|intcomma }}</div>
+        <div class="stat-sub">Approved dues awaiting payment</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Paid by You</div>
+        <div class="stat-value">₦{{ total_paid_by_member|floatformat:2|intcomma }}</div>
+        <div class="stat-sub">Confirmed estate charges settled</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Online Payment Service</div>
+        <div class="stat-value" style="font-size: 1.15rem;">{{ service_name }}</div>
+        <div class="stat-sub">
+            {% if paystack_live %}Live API Active{% else %}Sandbox Simulator Active (No card data stored){% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header" style="margin-bottom: 6px;">
+        <h2 class="card-title">Fee Schedule</h2>
+        <span class="badge badge-neutral">No card details stored</span>
+    </div>
+    <p style="margin: 0; font-size: 13.5px; color: var(--ink-secondary);">
+        {{ service_name }} · 1.5% + ₦100 per transaction (₦100 waived under ₦2,500; capped at ₦2,000).
+    </p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Approved Estate Dues &amp; Levies</h2>
+    </div>
+    {% if charge_rows %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Payment Purpose</th>
+                    <th>Due Date</th>
+                    <th>Amount Due</th>
+                    <th>Gateway Fee</th>
+                    <th>Total Payable</th>
+                    <th>Status &amp; Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in charge_rows %}
+                <tr>
+                    <td>
+                        <strong>{{ row.charge.title }}</strong>
+                        <div style="font-size: 12.5px; color: var(--ink-secondary);">{{ row.charge.description }}</div>
+                        <span class="badge badge-neutral" style="margin-top: 4px;">{{ row.charge.get_category_display }}</span>
+                    </td>
+                    <td>{{ row.charge.due_date|date:"d M Y"|default:"Ongoing" }}</td>
+                    <td class="tabular"><strong>₦{{ row.charge.amount|floatformat:2|intcomma }}</strong></td>
+                    <td class="tabular">₦{{ row.fee|floatformat:2|intcomma }}</td>
+                    <td class="tabular"><strong>₦{{ row.total|floatformat:2|intcomma }}</strong></td>
+                    <td>
+                        {% if row.is_paid %}
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span class="badge badge-green">Settled</span>
+                            <a href="{% url 'payments:receipt' row.receipt_ref %}"
+                                class="btn btn-secondary btn-sm">Receipt</a>
+                        </div>
+                        {% else %}
+                        <form method="post" action="{% url 'payments:initiate_payment' row.charge.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-sm">Pay Now</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--ink-muted); margin: 0;">No active estate charges currently apply to your residence profile.
+    </p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">My Payment History &amp; Receipts</h2>
+    </div>
+    {% if payment_history %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Reference / Receipt</th>
+                    <th>Payment Purpose</th>
+                    <th>Base Amount</th>
+                    <th>Fee</th>
+                    <th>Total Paid</th>
+                    <th>Status</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payment_history %}
+                <tr>
+                    <td>{{ p.paid_at|default:p.created_at|date:"d M Y, H:i" }}</td>
+                    <td>
+                        <div class="mono">{{ p.reference }}</div>
+                        {% if p.receipt_number %}
+                        <div class="mono" style="color: var(--brand-primary);">{{ p.receipt_number }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ p.charge.title }}</strong>
+                        {% if p.channel %}<div style="font-size: 12px; color: var(--ink-muted);">{{ p.channel }} {{ p.masked_instrument }}</div>{% endif %}
+                    </td>
+                    <td class="tabular">₦{{ p.base_amount|floatformat:2|intcomma }}</td>
+                    <td class="tabular">₦{{ p.gateway_fee|floatformat:2|intcomma }}</td>
+                    <td class="tabular"><strong>₦{{ p.total_amount|floatformat:2|intcomma }}</strong></td>
+                    <td>
+                        {% if p.status == 'success' %}
+                        <span class="badge badge-green">Successful</span>
+                        {% elif p.status == 'pending' %}
+                        <span class="badge badge-amber">Pending</span>
+                        {% else %}
+                        <span class="badge badge-red">Failed</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.status == 'success' %}
+                        <a href="{% url 'payments:receipt' p.reference %}" class="btn btn-secondary btn-sm">View
+                            Receipt</a>
+                        {% elif p.status == 'pending' %}
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            {% if not paystack_live %}
+                            <a href="{% url 'payments:sandbox_checkout' p.reference %}"
+                                class="btn btn-accent btn-sm">Resume</a>
+                            {% endif %}
+                            <form method="post" action="{% url 'payments:cancel_pending_payment' p.reference %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <span style="color: var(--ink-muted); font-size: 12.5px;">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--ink-muted); margin: 0;">You have not recorded any transactions yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
