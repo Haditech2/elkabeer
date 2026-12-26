@@ -215,6 +215,10 @@ AUTHENTICATION_BACKENDS = [
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'portal:dashboard'
 LOGOUT_REDIRECT_URL = 'accounts:login'
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 90  # 90 days when "Save login / keep me signed in" is checked
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
 
 # Online Payment Gateway Specification: Paystack Nigeria
 # Card numbers, CVV, and expiry dates are NEVER stored by this portal.

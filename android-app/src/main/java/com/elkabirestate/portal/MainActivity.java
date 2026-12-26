@@ -152,6 +152,12 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                CookieManager.getInstance().flush();
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
                     String failing = request.getUrl() != null ? request.getUrl().toString() : "";
@@ -352,6 +358,12 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().flush();
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        CookieManager.getInstance().flush();
+    }
+
     private final class EstateBridge {
         @JavascriptInterface
         public String getAppVersion() {
@@ -384,6 +396,11 @@ public class MainActivity extends Activity {
                     webView.loadUrl(SETUP_ASSET_URL);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void persistSession() {
+            CookieManager.getInstance().flush();
         }
 
         @JavascriptInterface

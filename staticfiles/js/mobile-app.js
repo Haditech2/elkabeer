@@ -132,17 +132,17 @@
             <div class="m-card">
                 <h2 style="margin:0 0 12px;font-size:17px;">Sign In</h2>
                 ${errorMsg ? `<div class="m-alert m-alert-danger">${escapeHtml(errorMsg)}</div>` : ''}
-                <form id="mLoginForm">
+                <form id="mLoginForm" method="post" action="${escapeHtml(endpoints.webPortal)}accounts/login/">
                     <div class="m-field">
                         <label class="m-label" for="mIdentifier">Phone Number or Email</label>
-                        <input class="m-input" id="mIdentifier" name="identifier" autocomplete="username" placeholder="e.g. 08030000020" required>
+                        <input class="m-input" id="mIdentifier" name="username" autocomplete="username" placeholder="e.g. 08030000020" required>
                     </div>
                     <div class="m-field">
                         <label class="m-label" for="mPassword">Password</label>
                         <input class="m-input" id="mPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
                     </div>
                     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:14px;">
-                        <input type="checkbox" id="mRememberMe" checked> Keep me signed in for 14 days
+                        <input type="checkbox" id="mRememberMe" checked> Save my login (keep me signed in)
                     </label>
                     <button type="submit" class="m-btn m-btn-primary" id="mLoginSubmit">Sign In</button>
                 </form>
@@ -155,20 +155,38 @@
         document.getElementById('mLoginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('mLoginSubmit');
+            const identifierVal = document.getElementById('mIdentifier').value.trim();
+            const passwordVal = document.getElementById('mPassword').value;
+            const rememberVal = document.getElementById('mRememberMe').checked;
             btn.disabled = true;
             btn.textContent = 'Signing in...';
             const res = await apiFetch(endpoints.login, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    identifier: document.getElementById('mIdentifier').value.trim(),
-                    password: document.getElementById('mPassword').value,
-                    remember_me: document.getElementById('mRememberMe').checked,
+                    identifier: identifierVal,
+                    password: passwordVal,
+                    remember_me: rememberVal,
                 }),
             });
             if (!res.ok) {
                 renderLogin(res.data.error || 'Sign in failed.');
                 return;
+            }
+            if (rememberVal && window.PasswordCredential && navigator.credentials && typeof navigator.credentials.store === 'function') {
+                try {
+                    const cred = new window.PasswordCredential({
+                        id: identifierVal,
+                        password: passwordVal,
+                        name: res.data.user && res.data.user.full_name ? res.data.user.full_name : identifierVal,
+                    });
+                    navigator.credentials.store(cred).catch(() => {});
+                } catch (err) { }
+            }
+            if (window.ElKabirAndroid && typeof window.ElKabirAndroid.persistSession === 'function') {
+                try {
+                    window.ElKabirAndroid.persistSession();
+                } catch (err) { }
             }
             state.user = res.data.user;
             state.apkDownload = res.data.apk_download || state.apkDownload;

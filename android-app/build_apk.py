@@ -25,8 +25,8 @@ OUTPUT_META = OUTPUT_DIR / 'apk_metadata.json'
 KEYSTORE_PATH = ANDROID_DIR / 'elkabir-release.keystore'
 
 APP_ID = 'com.elkabirestate.portal'
-VERSION_CODE = 4
-VERSION_NAME = '1.0.3'
+VERSION_CODE = 5
+VERSION_NAME = '1.0.4'
 DEFAULT_PRODUCTION_URL = 'https://elkabeer.vercel.app'
 
 

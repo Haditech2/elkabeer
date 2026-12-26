@@ -373,7 +373,7 @@ def api_mobile_login(request):
     user = form.get_user()
     login(request, user)
     if form.cleaned_data.get('remember_me'):
-        request.session.set_expiry(1209600)
+        request.session.set_expiry(getattr(settings, 'SESSION_COOKIE_AGE', 60 * 60 * 24 * 90))
     else:
         request.session.set_expiry(0)
 

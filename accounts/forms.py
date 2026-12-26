@@ -37,7 +37,7 @@ class EstateLoginForm(forms.Form):
     remember_me = forms.BooleanField(
         required=False,
         initial=True,
-        label='Keep me signed in for 14 days',
+        label='Save my login (keep me signed in)',
     )
 
     def __init__(self, request=None, *args, **kwargs):

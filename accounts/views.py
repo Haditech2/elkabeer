@@ -1,5 +1,6 @@
 import csv
 import json
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -40,7 +41,7 @@ def login_view(request):
         user = form.get_user()
         login(request, user)
         if form.cleaned_data.get('remember_me'):
-            request.session.set_expiry(1209600)  # 14 days
+            request.session.set_expiry(getattr(settings, 'SESSION_COOKIE_AGE', 60 * 60 * 24 * 90))
         else:
             request.session.set_expiry(0)  # Expire on browser close
 

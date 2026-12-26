@@ -1436,13 +1436,34 @@ class EstatePortalTests(TestCase):
             created_by=self.admin,
         )
 
+        # Verify remember_me=False uses browser-close cookie while remember_me=True saves 90-day session
+        no_save_resp = self.client.post(
+            reverse('portal:api_mobile_login'),
+            data=json.dumps({'identifier': '08035559002', 'password': 'Password@123', 'remember_me': False}),
+            content_type='application/json',
+        )
+        self.assertEqual(no_save_resp.status_code, 200)
+        self.assertEqual(no_save_resp.cookies['sessionid']['max-age'], '')
+        self.client.post(reverse('portal:api_mobile_logout'))
+
+        web_login_page = self.client.get(reverse('accounts:login'))
+        self.assertContains(web_login_page, 'Save my login (keep me signed in)')
+        web_save_resp = self.client.post(
+            reverse('accounts:login'),
+            {'identifier': '08035559002', 'password': 'Password@123', 'remember_me': 'on'},
+        )
+        self.assertEqual(web_save_resp.status_code, 302)
+        self.assertEqual(int(web_save_resp.cookies['sessionid']['max-age']), 60 * 60 * 24 * 90)
+        self.client.post(reverse('accounts:logout'))
+
         login_ok = self.client.post(
             reverse('portal:api_mobile_login'),
-            data=json.dumps({'identifier': '08035559002', 'password': 'Password@123'}),
+            data=json.dumps({'identifier': '08035559002', 'password': 'Password@123', 'remember_me': True}),
             content_type='application/json',
         )
         self.assertEqual(login_ok.status_code, 200)
         self.assertTrue(login_ok.json()['ok'])
+        self.assertEqual(int(login_ok.cookies['sessionid']['max-age']), 60 * 60 * 24 * 90)
 
         dash_ok = self.client.get(reverse('portal:api_mobile_dashboard'))
         self.assertEqual(dash_ok.status_code, 200)
