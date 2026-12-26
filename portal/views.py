@@ -17,7 +17,6 @@ from accounts.models import User
 from payments.models import EstateCharge, MemberPayment
 from security.models import GateAccessCode
 from .audit import record_audit
-from .exports import build_admin_excel_workbook, build_admin_pdf_report
 from .forms import (
     AdminEmailForm,
     AnnouncementForm,
@@ -1307,6 +1306,7 @@ def export_audit_csv_view(request):
 
 @estate_admin_required
 def export_admin_excel_view(request):
+    from .exports import build_admin_excel_workbook
     payload = _build_admin_dashboard_payload()
     workbook_io = build_admin_excel_workbook(
         metrics=payload['m'],
@@ -1338,6 +1338,7 @@ def export_admin_excel_view(request):
 
 @estate_admin_required
 def export_admin_pdf_view(request):
+    from .exports import build_admin_pdf_report
     payload = _build_admin_dashboard_payload()
     pdf_io = build_admin_pdf_report(
         metrics=payload['m'],

@@ -1,17 +1,13 @@
 from decimal import Decimal
 from io import BytesIO
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter
-
 
 def build_admin_excel_workbook(*, metrics, members, payments, funding_requests, enquiries, gate_codes) -> BytesIO:
     """Build a styled multi-sheet Excel (.xlsx) workbook for estate administration."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
     wb = Workbook()
     header_fill = PatternFill(start_color='14422E', end_color='14422E', fill_type='solid')
     header_font = Font(bold=True, color='FFFFFF', size=11)
@@ -193,6 +189,11 @@ def build_admin_excel_workbook(*, metrics, members, payments, funding_requests, 
 
 def build_admin_pdf_report(*, metrics, revenue_by_charge, committee_funding_summary, recent_payments, funding_queue, generated_by) -> BytesIO:
     """Build a crisp A4 multi-page PDF executive report with charts and tables."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+
     buffer = BytesIO()
     plt.rcParams['font.sans-serif'] = ['DejaVu Sans']
     plt.rcParams['axes.edgecolor'] = '#CBD5E1'
