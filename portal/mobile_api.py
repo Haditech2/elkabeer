@@ -92,6 +92,7 @@ def get_android_apk_info(request=None) -> dict:
         'size_label': _format_size_label(size_bytes) if available else '',
         'filename': f'el-kabir-estate-v{version}.apk',
         'download_url': reverse('portal:download_android_apk'),
+        'default_server_url': str(meta.get('default_server_url') or ''),
         'server_origin': request.build_absolute_uri('/').rstrip('/') if request is not None else '',
     }
 

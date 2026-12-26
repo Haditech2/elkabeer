@@ -170,7 +170,7 @@
                 <div class="brand-sub">Police Housing Estate · Keffi</div>
             </div>
         </div>
-        <p>Connect your Android app to your El-Kabir Estate portal server to generate gate passes, pay dues, and receive estate alerts.</p>
+        <p>Connect your Android app to your El-Kabir Estate portal server to read estate notices, track dues, follow committees, and receive estate alerts.</p>
     </div>
 
     <div class="card">
@@ -180,13 +180,17 @@
 
         <form id="connectForm">
             <label for="serverInput">Estate Portal URL</label>
-            <input id="serverInput" type="url" placeholder="https://portal.elkabirestate.org or http://192.168.1.50:8000" required autocomplete="url">
-            <div class="help">Tip: Copy the Portal Address shown inside the web portal's <strong>Mobile App</strong> section when logged in.</div>
+            <input id="serverInput" type="url" placeholder="https://elkabeer.vercel.app" required autocomplete="url">
+            <div class="help">Tip: Use the official live portal URL or copy your custom Estate Portal Address from the web portal's <strong>Mobile App</strong> section.</div>
             <button type="submit" class="btn">Connect to Portal</button>
         </form>
 
-        <div class="presets-title">Quick Development Presets</div>
+        <div class="presets-title">Server Presets</div>
         <div class="presets">
+            <button type="button" class="preset-btn" data-url="https://elkabeer.vercel.app">
+                <strong>El-Kabir Official Live Portal</strong>
+                <span>https://elkabeer.vercel.app</span>
+            </button>
             <button type="button" class="preset-btn" data-url="http://10.0.2.2:8000">
                 <strong>Android Studio Emulator</strong>
                 <span>http://10.0.2.2:8000</span>

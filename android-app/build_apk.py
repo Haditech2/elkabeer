@@ -24,8 +24,9 @@ OUTPUT_META = OUTPUT_DIR / 'apk_metadata.json'
 KEYSTORE_PATH = ANDROID_DIR / 'elkabir-release.keystore'
 
 APP_ID = 'com.elkabirestate.portal'
-VERSION_CODE = 1
-VERSION_NAME = '1.0.0'
+VERSION_CODE = 2
+VERSION_NAME = '1.0.1'
+DEFAULT_PRODUCTION_URL = 'https://elkabeer.vercel.app'
 
 
 def _find_tool(binary_name: str, candidates: list[Path]) -> Path:
@@ -306,8 +307,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Build signed El-Kabir Estate Android APK.')
     parser.add_argument(
         '--server-url',
-        default=os.getenv('MOBILE_APP_SERVER_URL', ''),
-        help='Optional default portal base URL baked into BuildConfig.DEFAULT_SERVER_URL.',
+        default=os.getenv('MOBILE_APP_SERVER_URL', DEFAULT_PRODUCTION_URL) or DEFAULT_PRODUCTION_URL,
+        help='Default portal base URL baked into BuildConfig.DEFAULT_SERVER_URL.',
     )
     args = parser.parse_args()
     build_apk(server_url=args.server_url)
