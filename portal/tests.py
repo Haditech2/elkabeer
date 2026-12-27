@@ -1806,7 +1806,7 @@ class EstatePortalTests(TestCase):
         dash = self.client.get(reverse('portal:dashboard'))
         self.assertContains(dash, reverse('portal:committee_create'))
         self.assertContains(dash, reverse('accounts:create_member'))
-        self.assertContains(dash, reverse('payments:create_charge'))
+        self.assertContains(dash, reverse('payments:reconcile_list') + '#createChargeCard')
         self.assertContains(dash, 'Committees &amp; Heads')
         self.assertContains(dash, 'Properties &amp; Rooms')
 

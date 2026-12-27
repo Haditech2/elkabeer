@@ -11,7 +11,7 @@
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <a href="{% url 'portal:committee_create' %}" class="btn btn-secondary btn-sm">+ New Committee</a>
         <a href="{% url 'accounts:create_member' %}" class="btn btn-secondary btn-sm">+ Add Member</a>
-        <a href="{% url 'payments:create_charge' %}" class="btn btn-secondary btn-sm">+ New Due / Charge</a>
+        <a href="{% url 'payments:reconcile_list' %}#createChargeCard" class="btn btn-secondary btn-sm">+ New Due / Charge</a>
         <a href="{% url 'portal:portal_settings' %}" class="btn btn-secondary btn-sm">Settings</a>
         <a href="{% url 'portal:export_admin_excel' %}" class="btn btn-secondary btn-sm">Export Excel</a>
         <a href="{% url 'portal:export_admin_pdf' %}" class="btn btn-secondary btn-sm">Export PDF</a>
