@@ -10,6 +10,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import approved_member_required, estate_admin_required
@@ -531,6 +532,54 @@ def committee_detail_view(request, slug):
     )
 
 
+def _sync_committee_head_roles(committee, old_head, request):
+    """Promote newly assigned committee heads, clean up replaced heads, and notify new leadership."""
+    new_head = committee.head
+    if old_head and old_head != new_head and old_head.role == User.Role.COMMITTEE_HEAD:
+        if not old_head.headed_committees.exists():
+            old_head.role = User.Role.MEMBER
+            old_head.save(update_fields=['role'])
+
+    if new_head and old_head != new_head:
+        if new_head.role == User.Role.MEMBER:
+            new_head.role = User.Role.COMMITTEE_HEAD
+            new_head.save(update_fields=['role'])
+        notify_user(
+            new_head,
+            title=f'Appointed Head of {committee.name} Committee',
+            message=f'{request.user.full_name} assigned you as Committee Head for {committee.name}.',
+            link_url=reverse('portal:committee_detail', args=[committee.slug]),
+        )
+
+
+@estate_admin_required
+def committee_create_view(request):
+    form = CommitteeInfoForm(request.POST or None, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        committee = form.save(commit=False)
+        committee.slug = slugify(committee.name)
+        committee.save()
+        form.save_m2m()
+        _sync_committee_head_roles(committee, None, request)
+        record_audit(
+            request=request,
+            action='committee_created',
+            category=AuditLog.Category.COMMITTEE,
+            target_type='Committee',
+            target_id=committee.pk,
+            summary=f'Created {committee.name} Committee',
+            details=f'Head: {committee.head.full_name if committee.head else "Unassigned"}',
+        )
+        messages.success(request, f'{committee.name} Committee has been created.')
+        return redirect('portal:committee_detail', slug=committee.slug)
+
+    return render(
+        request,
+        'portal/committee_edit.html',
+        {'committee': None, 'form': form, 'is_create': True},
+    )
+
+
 @approved_member_required
 def committee_edit_view(request, slug):
     committee = get_object_or_404(Committee, slug=slug)
@@ -541,10 +590,12 @@ def committee_edit_view(request, slug):
     old_head = committee.head
     form = CommitteeInfoForm(request.POST or None, instance=committee, user=request.user)
     if request.method == 'POST' and form.is_valid():
-        updated = form.save()
-        if old_head != updated.head and updated.head and updated.head.role == User.Role.MEMBER:
-            updated.head.role = User.Role.COMMITTEE_HEAD
-            updated.head.save(update_fields=['role'])
+        updated = form.save(commit=False)
+        if request.user.is_estate_admin and 'name' in form.cleaned_data:
+            updated.slug = slugify(updated.name)
+        updated.save()
+        form.save_m2m()
+        _sync_committee_head_roles(updated, old_head, request)
         record_audit(
             request=request,
             action='committee_updated',
@@ -557,7 +608,42 @@ def committee_edit_view(request, slug):
         messages.success(request, f'{updated.name} Committee information updated.')
         return redirect('portal:committee_detail', slug=updated.slug)
 
-    return render(request, 'portal/committee_edit.html', {'committee': committee, 'form': form})
+    return render(
+        request,
+        'portal/committee_edit.html',
+        {'committee': committee, 'form': form, 'is_create': False},
+    )
+
+
+@estate_admin_required
+@require_POST
+def committee_delete_view(request, slug):
+    committee = get_object_or_404(Committee, slug=slug)
+    if committee.funding_requests.exists() or committee.enquiries.exists():
+        messages.error(
+            request,
+            f'Cannot delete {committee.name} Committee because it has linked funding requests or enquiries.',
+        )
+        return redirect('portal:committee_detail', slug=committee.slug)
+
+    name = committee.name
+    old_head = committee.head
+    pk = committee.pk
+    committee.delete()
+    if old_head and old_head.role == User.Role.COMMITTEE_HEAD and not old_head.headed_committees.exists():
+        old_head.role = User.Role.MEMBER
+        old_head.save(update_fields=['role'])
+
+    record_audit(
+        request=request,
+        action='committee_deleted',
+        category=AuditLog.Category.COMMITTEE,
+        target_type='Committee',
+        target_id=pk,
+        summary=f'Deleted committee: {name}',
+    )
+    messages.success(request, f'{name} Committee removed.')
+    return redirect('portal:committees')
 
 
 @approved_member_required

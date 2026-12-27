@@ -1,5 +1,6 @@
 from django import forms
 from django.db.models import Q
+from django.utils.text import slugify
 
 from accounts.models import User
 from .models import (
@@ -55,11 +56,24 @@ class AnnouncementForm(forms.ModelForm):
         }
 
 
+class CommitteeMemberChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return f'{obj.full_name} · {obj.residence_label} ({obj.role_summary})'
+
+
 class CommitteeInfoForm(forms.ModelForm):
+    members = CommitteeMemberChoiceField(
+        queryset=User.objects.none(),
+        required=False,
+        label='Committee Members',
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'committee-member-check'}),
+    )
+
     class Meta:
         model = Committee
-        fields = ['head', 'members', 'mandate', 'meeting_schedule', 'contact_info', 'status_update']
+        fields = ['name', 'head', 'members', 'mandate', 'meeting_schedule', 'contact_info', 'status_update']
         labels = {
+            'name': 'Committee Name',
             'head': 'Committee Head',
             'members': 'Committee Members',
             'mandate': 'Committee Mandate & Responsibilities',
@@ -68,9 +82,9 @@ class CommitteeInfoForm(forms.ModelForm):
             'status_update': 'Current Committee Update',
         }
         widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Water & Borehole Committee'}),
             'head': forms.Select(attrs={'class': 'form-select'}),
-            'members': forms.SelectMultiple(attrs={'class': 'form-select', 'size': '6'}),
-            'mandate': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
+            'mandate': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3, 'placeholder': 'Describe what this committee oversees and manages.'}),
             'meeting_schedule': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. First Saturday monthly, 10:00 AM'}),
             'contact_info': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Phone or secretariat desk info'}),
             'status_update': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3, 'placeholder': 'Share latest committee updates for residents.'}),
@@ -84,7 +98,22 @@ class CommitteeInfoForm(forms.ModelForm):
         self.fields['members'].queryset = approved
         self.fields['members'].required = False
         if not (user and user.is_estate_admin):
+            self.fields.pop('name', None)
             self.fields.pop('head', None)
+
+    def clean_name(self):
+        name = (self.cleaned_data.get('name') or '').strip()
+        if not name:
+            raise forms.ValidationError('Please enter a committee name.')
+        slug_val = slugify(name)
+        if not slug_val:
+            raise forms.ValidationError('Committee name must include letters or numbers.')
+        qs = Committee.objects.filter(Q(name__iexact=name) | Q(slug=slug_val))
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('A committee with that name already exists.')
+        return name
 
 
 class EnquiryReportForm(forms.ModelForm):

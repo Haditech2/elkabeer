@@ -1,27 +1,73 @@
 {% extends 'base.html' %}
-{% block title %}Update {{ committee.name }} Committee · El-Kabir Estate{% endblock %}
+{% block title %}{% if is_create %}Create New Committee{% else %}Set Up {{ committee.name }} Committee{% endif %} · El-Kabir Estate{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <h1>Update {{ committee.name }} Committee</h1>
-        <p>Keep committee mandate, meeting times, and resident updates accurate.</p>
+        <h1>{% if is_create %}Create New Committee{% else %}Set Up {{ committee.name }} Committee{% endif %}</h1>
+        <p>{% if is_create %}Define a new standing or special committee, assign its head and members, and publish its mandate.{% else %}Manage committee details, head leadership, members, meeting times, and resident updates.{% endif %}</p>
     </div>
-    <a href="{% url 'portal:committee_detail' committee.slug %}" class="btn btn-secondary">Back to Committee</a>
+    {% if is_create %}
+        <a href="{% url 'portal:committees' %}" class="btn btn-secondary">Back to Committees</a>
+    {% else %}
+        <a href="{% url 'portal:committee_detail' committee.slug %}" class="btn btn-secondary">Back to Committee</a>
+    {% endif %}
 </div>
 
-<div class="card" style="max-width: 720px;">
+<div class="card" style="max-width: 760px;">
     <form method="post">
         {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
         {% for field in form %}
-            <div class="form-group">
-                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
-                {% if field.errors %}<div class="form-error">{{ field.errors|join:", " }}</div>{% endif %}
-            </div>
+            {% if field.name == 'members' %}
+                <div class="form-group">
+                    <label class="form-label">{{ field.label }}</label>
+                    <input type="search" id="committeeMembersSearch" class="form-input" style="margin-bottom: 8px;" placeholder="Filter approved members by name, residence, or role..." aria-label="Filter members">
+                    <div class="committee-member-checklist" id="committeeMembersChecklist">
+                        {% for choice in field %}
+                            <label class="committee-member-option" data-haystack="{{ choice.choice_label|lower }}">
+                                {{ choice.tag }}
+                                <span>{{ choice.choice_label }}</span>
+                            </label>
+                        {% empty %}
+                            <div style="padding: 10px 12px; font-size: 13px; color: var(--ink-muted);">No approved members available yet. Add or approve members first in the Member Directory.</div>
+                        {% endfor %}
+                    </div>
+                    <div class="form-help">Tap to select or remove committee members.</div>
+                    {% if field.errors %}<div class="form-error">{{ field.errors|join:", " }}</div>{% endif %}
+                </div>
+            {% else %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}<div class="form-error">{{ field.errors|join:", " }}</div>{% endif %}
+                </div>
+            {% endif %}
         {% endfor %}
-        <button type="submit" class="btn btn-primary">Save Committee Information</button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary">{% if is_create %}Create Committee{% else %}Save Committee Setup{% endif %}</button>
+            <a href="{% if is_create %}{% url 'portal:committees' %}{% else %}{% url 'portal:committee_detail' committee.slug %}{% endif %}" class="btn btn-secondary">Cancel</a>
+        </div>
     </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const searchInput = document.getElementById('committeeMembersSearch');
+    const checklist = document.getElementById('committeeMembersChecklist');
+    if (!searchInput || !checklist) return;
+    searchInput.addEventListener('input', function () {
+        const q = searchInput.value.trim().toLowerCase();
+        checklist.querySelectorAll('.committee-member-option').forEach(function (opt) {
+            const hay = opt.dataset.haystack || '';
+            opt.style.display = (!q || hay.includes(q)) ? 'flex' : 'none';
+        });
+    });
+})();
+</script>
 {% endblock %}

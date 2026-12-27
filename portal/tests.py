@@ -1770,3 +1770,117 @@ class EstatePortalTests(TestCase):
         self.assertEqual(open_resp.status_code, 302)
         unread.refresh_from_db()
         self.assertTrue(unread.is_read)
+
+    def test_admin_full_committee_setup_crud_and_dashboard_links(self):
+        from portal.models import PortalNotification
+
+        member_a = User.objects.create_user(
+            phone_number='08037770001',
+            full_name='Com Member Alpha',
+            street_name='Peace Avenue',
+            house_number='14',
+            password='Password@123',
+            property_relationship=User.PropertyRelationship.RESIDENT_OWNER,
+            approval_status=User.ApprovalStatus.APPROVED,
+        )
+        member_b = User.objects.create_user(
+            phone_number='08037770002',
+            full_name='Com Member Beta',
+            street_name='Unity Crescent',
+            house_number='8',
+            password='Password@123',
+            property_relationship=User.PropertyRelationship.TENANT,
+            approval_status=User.ApprovalStatus.APPROVED,
+        )
+
+        # Non-admin member cannot create or delete committees
+        self.client.force_login(member_a)
+        self.assertRedirects(self.client.get(reverse('portal:committee_create')), reverse('portal:dashboard'))
+        self.assertRedirects(
+            self.client.post(reverse('portal:committee_delete', args=[self.security_committee.slug])),
+            reverse('portal:dashboard'),
+        )
+
+        # Admin sees setup shortcuts on dashboard and committees page
+        self.client.force_login(self.admin)
+        dash = self.client.get(reverse('portal:dashboard'))
+        self.assertContains(dash, reverse('portal:committee_create'))
+        self.assertContains(dash, reverse('accounts:create_member'))
+        self.assertContains(dash, reverse('payments:create_charge'))
+        self.assertContains(dash, 'Committees &amp; Heads')
+        self.assertContains(dash, 'Properties &amp; Rooms')
+
+        com_list = self.client.get(reverse('portal:committees'))
+        self.assertContains(com_list, '+ New Committee')
+
+        # Admin creates a new committee and assigns head + members
+        create_resp = self.client.post(
+            reverse('portal:committee_create'),
+            {
+                'name': 'Water & Borehole',
+                'head': member_a.pk,
+                'members': [member_a.pk, member_b.pk],
+                'mandate': 'Manages estate boreholes and water pumping schedule.',
+                'meeting_schedule': 'Every second Saturday, 9:00 AM',
+                'contact_info': '08037770001',
+                'status_update': 'Pump servicing scheduled.',
+            },
+        )
+        created = Committee.objects.get(name='Water & Borehole')
+        self.assertRedirects(create_resp, reverse('portal:committee_detail', args=[created.slug]))
+        member_a.refresh_from_db()
+        self.assertEqual(member_a.role, User.Role.COMMITTEE_HEAD)
+        self.assertEqual(created.members.count(), 2)
+        self.assertTrue(
+            PortalNotification.objects.filter(
+                recipient=member_a,
+                title__icontains='Appointed Head of Water & Borehole',
+            ).exists()
+        )
+
+        # Admin renames committee and changes head; old head reverts cleanly to Member
+        edit_resp = self.client.post(
+            reverse('portal:committee_edit', args=[created.slug]),
+            {
+                'name': 'Water & Solar Utilities',
+                'head': member_b.pk,
+                'members': [member_b.pk],
+                'mandate': 'Manages estate water and solar installations.',
+                'meeting_schedule': 'Every first Saturday, 10:00 AM',
+                'contact_info': '08037770002',
+                'status_update': 'Updated utility desk.',
+            },
+        )
+        created.refresh_from_db()
+        self.assertEqual(created.name, 'Water & Solar Utilities')
+        self.assertRedirects(edit_resp, reverse('portal:committee_detail', args=[created.slug]))
+        member_a.refresh_from_db()
+        member_b.refresh_from_db()
+        self.assertEqual(member_a.role, User.Role.MEMBER)
+        self.assertEqual(member_b.role, User.Role.COMMITTEE_HEAD)
+
+        # Committee head can update operational details but cannot rename committee
+        self.client.force_login(member_b)
+        self.client.post(
+            reverse('portal:committee_edit', args=[created.slug]),
+            {
+                'name': 'Should Not Rename',
+                'head': self.admin.pk,
+                'members': [member_b.pk],
+                'mandate': 'Updated by head.',
+                'meeting_schedule': 'Monthly',
+                'contact_info': '08037770002',
+                'status_update': 'Head status update.',
+            },
+        )
+        created.refresh_from_db()
+        self.assertEqual(created.name, 'Water & Solar Utilities')
+        self.assertEqual(created.head, member_b)
+
+        # Admin deletes committee cleanly when it has no linked funding/enquiries
+        self.client.force_login(self.admin)
+        del_resp = self.client.post(reverse('portal:committee_delete', args=[created.slug]))
+        self.assertRedirects(del_resp, reverse('portal:committees'))
+        self.assertFalse(Committee.objects.filter(pk=created.pk).exists())
+        member_b.refresh_from_db()
+        self.assertEqual(member_b.role, User.Role.MEMBER)

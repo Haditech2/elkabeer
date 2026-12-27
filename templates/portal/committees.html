@@ -10,7 +10,9 @@
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <a href="{% url 'portal:funding_list' %}" class="btn btn-secondary">Committee Spending &amp; Budgets</a>
         <a href="{% url 'portal:enquiries' %}" class="btn btn-secondary">Contact or report issue</a>
-        {% if request.user.is_estate_admin or request.user.headed_committees.exists %}
+        {% if request.user.is_estate_admin %}
+            <a href="{% url 'portal:committee_create' %}" class="btn btn-primary">+ New Committee</a>
+        {% elif request.user.headed_committees.exists %}
             <a href="{% url 'portal:funding_create' %}" class="btn btn-primary">Request committee funding</a>
         {% endif %}
     </div>

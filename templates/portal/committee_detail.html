@@ -18,8 +18,15 @@
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <a href="{% url 'portal:committees' %}" class="btn btn-secondary">All Committees</a>
         {% if can_edit %}
-            <a href="{% url 'portal:committee_edit' committee.slug %}" class="btn btn-primary">Update Committee Info</a>
+            <a href="{% url 'portal:committee_edit' committee.slug %}" class="btn btn-primary">Set Up / Update Committee</a>
             <a href="{% url 'portal:funding_create' %}" class="btn btn-accent">Request Funding</a>
+        {% endif %}
+        {% if request.user.is_estate_admin %}
+            <a href="{% url 'portal:announcement_create' %}" class="btn btn-secondary">Publish Activity</a>
+            <form method="post" action="{% url 'portal:committee_delete' committee.slug %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger-outline" data-confirm="Delete {{ committee.name }} Committee? (Blocked automatically if it has funding or enquiry records.)">Delete</button>
+            </form>
         {% endif %}
     </div>
 </div>
